@@ -1,16 +1,16 @@
-# Graph Report - crypto_council_flow  (2026-10-07)
+# Graph Report - crypto_council_flow  (2026-10-08)
 
 ## Corpus Check
-- 46 files · ~60,326 words
+- 48 files · ~62,772 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1054 nodes · 1682 edges · 58 communities (55 shown, 2 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 93 edges (avg confidence: 0.89)
+- 1146 nodes · 1828 edges · 65 communities (62 shown, 2 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 112 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c2997d25`
+- Built from commit: `761a39d4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,7 +25,7 @@
 - _load_jsonc
 - technical_indicators.py
 - CryptoCouncilFlow
-- .manage_portfolio
+- main.py
 - scout_tools.py
 - _run
 - Flows
@@ -58,32 +58,39 @@
 - sentiment_tools.py
 - _backfill_risk_levels
 - Step-by-step tasks
-- CoinOpportunity
+- test_fast_mode.py
 - test_panel_levels.py
 - TestEnvSeconds
 - test_panel_axes.py
-- TestPortfolioPlanDTO
+- model_validator
 - test_paper_ledger_pnl.py
 - Step-by-step tasks
 - council_crew.py
 - test_panel_cycles.py
-- main.py
 - _risk_levels_for
+- ExecutionClient
 - _writer_body
 - _extract_scout_items
 - _fetch_ohlcv_coingecko
+- execution_base.py
+- Balance
+- TestFactory
+- OrderResult
+- CryptoCouncilState
+- CoinOpportunity
+- OrderRequest
 
 ## God Nodes (most connected - your core abstractions)
 1. `AGENTS.md — CrewAI Reference for AI Coding Assistants` - 25 edges
 2. `CoinOpportunity` - 24 edges
 3. `_run()` - 21 edges
 4. `build()` - 19 edges
-5. `_load_jsonc()` - 18 edges
-6. `CouncilAnalysisCrew` - 17 edges
-7. `CouncilPortfolioCrew` - 16 edges
-8. `CryptoCouncilFlow` - 16 edges
-9. `CouncilScoutCrew` - 15 edges
-10. `Flows` - 15 edges
+5. `ExecutionClient` - 19 edges
+6. `_load_jsonc()` - 18 edges
+7. `CouncilAnalysisCrew` - 17 edges
+8. `CouncilPortfolioCrew` - 16 edges
+9. `CryptoCouncilFlow` - 16 edges
+10. `CouncilScoutCrew` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `test_defaults_are_small_and_short()` --uses--> `CryptoCouncilState`  [INFERRED]
@@ -100,7 +107,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (58 total, 2 thin omitted)
+## Communities (65 total, 2 thin omitted)
 
 ### Community 0 - "risk_tools.py"
 Cohesion: 0.13
@@ -123,8 +130,8 @@ Cohesion: 0.06
 Nodes (34): 1. Trending Coins (`trending_coins`), 2. Momentum Screener (`momentum_screener`), 3. Volatility and Tradeability, 4. New Listings (`new_listings`), ATR%, Composite Opportunity Score, Constraints, Data Sources and How to Use Them (+26 more)
 
 ### Community 5 - "portfolio_tools.py"
-Cohesion: 0.07
-Nodes (26): _portfolio_tools(), AllocatorOpportunity, _coin_id_of(), ExposurePosition, PortfolioExposureInput, PortfolioExposureTool, _position_of(), Any (+18 more)
+Cohesion: 0.06
+Nodes (27): _portfolio_tools(), AllocatorOpportunity, _coin_id_of(), ExposurePosition, PortfolioExposureInput, PortfolioExposureTool, _position_of(), Any (+19 more)
 
 ### Community 6 - "ExchangeClient"
 Cohesion: 0.16
@@ -142,9 +149,9 @@ Nodes (24): _technical_tools(), ATRInput, ATRTool, BollingerBandsInput, Bollinge
 Cohesion: 0.14
 Nodes (13): PortfolioAction, PortfolioPlan, BaseModel, model_validator, Single canonical DTO for scout output. CrewAI's output validation works against…, One per-coin rebalance action. One DTO, never two., Cap-aware rebalance plan. Single canonical DTO for portfolio output., ScoutOpportunity (+5 more)
 
-### Community 10 - ".manage_portfolio"
-Cohesion: 0.15
-Nodes (15): _apply_sl_tp_hits(), _atr_snapshot_for(), _extract_portfolio_plan(), Any, Run the stdlib panel script after each portfolio cycle. Best-effort., Retry-then-None ATR snapshot from cached OHLC (pure read, no LLM). Uses the…, Force ``close`` on positions whose stop/take was hit. Deterministic, no LLM:…, Recompute totals deterministically from action targets. The crew's arithmetic… (+7 more)
+### Community 10 - "main.py"
+Cohesion: 0.13
+Nodes (21): _apply_max_hold(), _apply_sl_tp_hits(), _atr_snapshot_for(), _env_seconds(), _extract_portfolio_plan(), Any, datetime, Run the stdlib panel script after each portfolio cycle. Best-effort. (+13 more)
 
 ### Community 11 - "scout_tools.py"
 Cohesion: 0.24
@@ -183,8 +190,8 @@ Cohesion: 0.21
 Nodes (12): _cache_get(), _cache_put(), _check_symbol(), _error(), ExchangeBatchTickerInput, ExchangeMarketsInput, ExchangeOHLCInput, get_exchange_client() (+4 more)
 
 ### Community 20 - ".analyse_coins"
-Cohesion: 0.12
-Nodes (17): Exception, listen, _analyse_one_coin(), _analysis_workers(), _append_to_consolidated(), _build_report(), _extract_verdict(), _fmt_dur() (+9 more)
+Cohesion: 0.10
+Nodes (21): Exception, listen, _analyse_one_coin(), _analysis_workers(), _append_to_consolidated(), _build_report(), _extract_verdict(), _fmt_dur() (+13 more)
 
 ### Community 21 - "test_panel_fills.py"
 Cohesion: 0.09
@@ -270,9 +277,9 @@ Nodes (9): _backfill_risk_levels(), Crew SL/TP tolerance around the computed ATR
 Cohesion: 0.11
 Nodes (17): Architecture / proposed approach, Current context / assumptions, Goal, Risks, tradeoffs, and open questions, Step-by-step tasks, Sub-15-minute full-cycle plan — crypto_council_flow `--once`, Task 0 — Confirm the time budget split (no code, 3 min), Task 1 — Add `--max-coins` and `--fast` CLI flags (TDD) (+9 more)
 
-### Community 44 - "CoinOpportunity"
-Cohesion: 0.08
-Nodes (24): CoinOpportunity, CryptoCouncilState, BaseModel, model_validator, Single canonical DTO for scout output consumed by the Flow. Same shape as…, Persistent Flow state passed between steps., _flow_with(), _install_fake_crew() (+16 more)
+### Community 44 - "test_fast_mode.py"
+Cohesion: 0.21
+Nodes (15): _flow_with(), _install_fake_crew(), Parallel per-coin analysis (plan Task 7: sub-15-min flow). Workers run…, Normal mode: portfolio holds fill spare slots up to the cap., 3 coins x 0.4s of work must finish well under serial time, on >1 thread., Replace CouncilAnalysisCrew with a fake; redirect output files to tmp., Every coin's report lands in state + on disk, even with a failure., analyse_coins analyses at most max_coins, highest score first. (+7 more)
 
 ### Community 45 - "test_panel_levels.py"
 Cohesion: 0.48
@@ -302,13 +309,13 @@ Nodes (23): Crypto Council Crew Orchestrates four specialist agents: - market_sc
 Cohesion: 0.17
 Nodes (24): _load_panel(), _main_row(), panel(), fixture, Cycle accounting in the portfolio panel. `manage_portfolio()` is the only step…, A tick row shares its cycle's number, so it must not become a cycle., Rows written before the marker existed carry no `source` key., Only known non-main sources are excluded; a new marker is a main cycle until… (+16 more)
 
-### Community 53 - "main.py"
-Cohesion: 0.13
-Nodes (18): _apply_max_hold(), _env_seconds(), _fmt_next_runs(), kickoff(), _parse_inputs(), datetime, Force ``close`` on any positioned action held > max_hold_days. Age is derived…, Parse CLI arguments into Flow inputs. Accepted flags: --account-size <float>… (+10 more)
+### Community 53 - "_risk_levels_for"
+Cohesion: 0.14
+Nodes (12): kickoff(), _parse_inputs(), Parse CLI arguments into Flow inputs. Accepted flags: --account-size <float>…, Primary entry point — starts the continuous Flow scheduler., Deterministic ATR-based stop/take (pure math, no network). 0.5x ATR stop and 1x…, _risk_levels_for(), Deterministic backfill helper in main.py (pure math, no network)., TestRiskLevelsFor (+4 more)
 
-### Community 54 - "_risk_levels_for"
-Cohesion: 0.38
-Nodes (4): Deterministic ATR-based stop/take (pure math, no network). 0.5x ATR stop and 1x…, _risk_levels_for(), Deterministic backfill helper in main.py (pure math, no network)., TestRiskLevelsFor
+### Community 54 - "ExecutionClient"
+Cohesion: 0.14
+Nodes (7): ExecutionClient, Any, Abstract base for order placement and account state on a venue. Concrete…, Return tick/lot/min-notional for a symbol when the venue exposes it. Default:…, Release any held resources. Safe to call more than once., T, TestAbstractness
 
 ### Community 55 - "_writer_body"
 Cohesion: 0.23
@@ -322,25 +329,53 @@ Nodes (10): ScoutShortlist, _extract_scout_items(), Best-effort extraction of op
 Cohesion: 0.33
 Nodes (6): Response, _fetch_ohlcv_coingecko(), Any, Fetch OHLCV from CoinGecko., GET with a minimum gap between CoinGecko calls (rate-limit guard)., _throttled_get()
 
+### Community 58 - "execution_base.py"
+Cohesion: 0.13
+Nodes (19): _ClientFactory, RuntimeError, ExecutionError, ExecutionHalted, get_execution_client(), get_execution_mode(), _load_builtin_clients(), OrderSide (+11 more)
+
+### Community 59 - "Balance"
+Cohesion: 0.21
+Nodes (8): Balance, Fill, BaseModel, Account balance for a single asset., One executed trade. Fees are only knowable post-fill., Return balances, optionally limited to ``assets`` (upper-case)., Return executed trades, newest-last, optionally since an epoch-ms watermark.…, TestBalanceAndFill
+
+### Community 60 - "TestFactory"
+Cohesion: 0.21
+Nodes (4): _make_factory(), Tests for the abstract execution interface (tools/execution_base.py). Slices:…, The interface must not depend on any concrete client existing., TestFactory
+
+### Community 61 - "OrderResult"
+Cohesion: 0.16
+Nodes (7): OrderResult, Normalized outcome of a placed/cancelled/queried order., Submit an order. Raises ``ExecutionError`` on rejection/failure.…, Cancel a live order and return its terminal state., Return one order's current state, or None if the venue has no record of it…, List live (unfilled/partially filled) orders., TestOrderResult
+
+### Community 62 - "CryptoCouncilState"
+Cohesion: 0.24
+Nodes (5): CryptoCouncilState, BaseModel, Persistent Flow state passed between steps., Tests for the Pydantic state models: CoinOpportunity and CryptoCouncilState., TestCryptoCouncilState
+
+### Community 63 - "CoinOpportunity"
+Cohesion: 0.27
+Nodes (4): CoinOpportunity, model_validator, Single canonical DTO for scout output consumed by the Flow. Same shape as…, TestCoinOpportunity
+
+### Community 64 - "OrderRequest"
+Cohesion: 0.36
+Nodes (3): OrderRequest, A venue-agnostic order intent. Exactly one of ``qty`` (base amount) or…, TestOrderRequest
+
 ## Knowledge Gaps
-- **218 isolated node(s):** `crypto_council_flow`, `Goal`, `Current context / assumptions`, `Architecture / proposed approach`, `Task 0 — Confirm the time budget split (no code, 3 min)` (+213 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 486 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **221 isolated node(s):** `crypto_council_flow`, `OrderSide`, `OrderType`, `OrderStatus`, `Goal` (+216 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 521 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CouncilPortfolioCrew` connect `CouncilAnalysisCrew` to `CryptoCouncilFlow`, `.manage_portfolio`, `council_crew.py`, `main.py`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
-- **Why does `CouncilScoutCrew` connect `CouncilAnalysisCrew` to `CryptoCouncilFlow`, `council_crew.py`, `.analyse_coins`, `main.py`, `_extract_scout_items`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
-- **Why does `_load_jsonc()` connect `_load_jsonc` to `CouncilAnalysisCrew`, `council_crew.py`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `test_backtest_real_flow_full()` connect `test_backtest_real_flow.py` to `_extract_scout_items`, `CryptoCouncilFlow`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `CouncilPortfolioCrew` connect `CouncilAnalysisCrew` to `CryptoCouncilFlow`, `main.py`, `council_crew.py`, `portfolio_tools.py`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `CouncilAnalysisCrew` connect `CouncilAnalysisCrew` to `main.py`, `council_crew.py`, `.analyse_coins`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `CoinOpportunity` (e.g. with `_flow_with()` and `test_to_analyse_cap()`) actually correct?**
   _`CoinOpportunity` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 7 inferred relationships involving `_run()` (e.g. with `test_cycle_lock_allows_sequential_execution()` and `test_cycle_lock_prevents_concurrent_execution()`) actually correct?**
   _`_run()` has 7 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 14 inferred relationships involving `_load_jsonc()` (e.g. with `test_council_crew_importable()` and `.test_comment_only_lines_do_not_break_parse()`) actually correct?**
-  _`_load_jsonc()` has 14 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `crypto_council_flow`, `Goal`, `Current context / assumptions` to the rest of the system?**
-  _218 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Are the 3 inferred relationships involving `ExecutionClient` (e.g. with `_make_factory()` and `TestAbstractness`) actually correct?**
+  _`ExecutionClient` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `crypto_council_flow`, `OrderSide`, `OrderType` to the rest of the system?**
+  _221 weakly-connected nodes found - possible documentation gaps or missing edges._
