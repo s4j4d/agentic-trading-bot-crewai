@@ -138,6 +138,9 @@ def _env_int(name: str, default: int) -> int:
 # Total wall-clock budget (seconds) for the market-scout agent. Env-tunable
 # because the right value depends on the model and network the operator runs.
 SCOUT_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_SCOUT_MAX_EXECUTION_TIME", 500)
+TECHNICAL_ANALYST_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_TECHNICAL_ANALYST_MAX_EXECUTION_TIME", 420)
+SENTIMENT_ANALYST_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_SENTIMENT_ANALYST_MAX_EXECUTION_TIME", 300)
+RISK_MANAGER_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_RISK_MANAGER_MAX_EXECUTION_TIME", 300)
 
 _CONFIG_DIR = Path(__file__).parent / "config"
 _SKILLS_DIR = Path(__file__).parent / "skills"
@@ -386,7 +389,7 @@ class CouncilAnalysisCrew:
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),
-            max_execution_time=420,
+            max_execution_time=TECHNICAL_ANALYST_MAX_EXECUTION_TIME,
         )
 
     @agent
@@ -400,7 +403,7 @@ class CouncilAnalysisCrew:
             skills=_load_agent_skill("sentiment-analyst") or None,
             verbose=cfg.get("verbose", True),
             reasoning=cfg.get("reasoning", True),
-            max_execution_time=300,
+            max_execution_time=SENTIMENT_ANALYST_MAX_EXECUTION_TIME,
         )
 
     @agent
@@ -417,7 +420,7 @@ class CouncilAnalysisCrew:
             reasoning=cfg.get("reasoning", True),
             max_iter=3,
             max_retry_limit=2,
-            max_execution_time=300,
+            max_execution_time=RISK_MANAGER_MAX_EXECUTION_TIME,
         )
 
     @task

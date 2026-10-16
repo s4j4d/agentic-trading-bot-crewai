@@ -116,3 +116,30 @@ def test_scout_budget_is_env_tunable(monkeypatch) -> None:
         finally:
             monkeypatch.undo()
     _reload_scout_module()
+
+
+def test_analysis_budgets_are_env_tunable(monkeypatch) -> None:
+    """COUNCIL_* analyst/risk env vars override the hardcoded defaults."""
+    from crypto_council_flow.crews.council.council_crew import CouncilAnalysisCrew
+
+    cases = (
+        ("COUNCIL_TECHNICAL_ANALYST_MAX_EXECUTION_TIME", "{symbol} Technical Analyst", 420),
+        ("COUNCIL_SENTIMENT_ANALYST_MAX_EXECUTION_TIME", "{symbol} Sentiment Analyst", 300),
+        ("COUNCIL_RISK_MANAGER_MAX_EXECUTION_TIME", "Crypto Risk Manager", 300),
+    )
+    for env_name, role, default in cases:
+        monkeypatch.delenv(env_name, raising=False)
+        _reload_scout_module()
+        try:
+            budgets = {a.role: getattr(a, "max_execution_time") for a in CouncilAnalysisCrew().crew().agents}
+            assert budgets[role] == default, env_name
+        finally:
+            monkeypatch.undo()
+        monkeypatch.setenv(env_name, "900")
+        _reload_scout_module()
+        try:
+            budgets = {a.role: getattr(a, "max_execution_time") for a in CouncilAnalysisCrew().crew().agents}
+            assert budgets[role] == 900, env_name
+        finally:
+            monkeypatch.undo()
+    _reload_scout_module()
