@@ -55,22 +55,33 @@ def test_analysis_crew_instantiates() -> None:
     }
 
 
-def test_analysis_and_portfolio_crews_have_time_budgets() -> None:
+def test_analysis_and_portfolio_crews_have_time_budgets(monkeypatch) -> None:
     """Plan Task 5: per-agent time budgets bound slow-LLM worst case."""
     from crypto_council_flow.crews.council.council_crew import (
         CouncilAnalysisCrew,
         CouncilPortfolioCrew,
     )
 
-    budgets = {a.role: getattr(a, "max_execution_time") for a in CouncilAnalysisCrew().crew().agents}
-    assert budgets == {
-        "{symbol} Technical Analyst": 420,
-        "{symbol} Sentiment Analyst": 300,
-        "Crypto Risk Manager": 300,
-    }
-    (pm,) = CouncilPortfolioCrew().crew().agents
-    assert getattr(pm, "max_execution_time") == 300
-    assert getattr(pm, "max_iter") == 5
+    for var in (
+        "COUNCIL_TECHNICAL_ANALYST_MAX_EXECUTION_TIME",
+        "COUNCIL_SENTIMENT_ANALYST_MAX_EXECUTION_TIME",
+        "COUNCIL_RISK_MANAGER_MAX_EXECUTION_TIME",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    _reload_scout_module()
+    try:
+        budgets = {a.role: getattr(a, "max_execution_time") for a in CouncilAnalysisCrew().crew().agents}
+        assert budgets == {
+            "{symbol} Technical Analyst": 420,
+            "{symbol} Sentiment Analyst": 300,
+            "Crypto Risk Manager": 300,
+        }
+        (pm,) = CouncilPortfolioCrew().crew().agents
+        assert getattr(pm, "max_execution_time") == 300
+        assert getattr(pm, "max_iter") == 5
+    finally:
+        monkeypatch.undo()
+        _reload_scout_module()
 
 
 def _reload_scout_module() -> None:
@@ -79,7 +90,7 @@ def _reload_scout_module() -> None:
 
 
 def test_scout_crew_has_time_budget_and_narrowed_prompt(monkeypatch) -> None:
-    """Scout is budgeted and pinned to exactly 3 finalists.
+    """Scout is budgeted and pinned to SCOUT_MAX_COINS finalists (default 3).
 
     The budget was raised from 300s to 400s in 868cd7c (per-coin analysis verdicts
     plus max_hold_days) and the prompt wording moved from "max 3" to "exactly 3";
@@ -113,6 +124,22 @@ def test_scout_budget_is_env_tunable(monkeypatch) -> None:
         try:
             (scout,) = CouncilScoutCrew().crew().agents
             assert getattr(scout, "max_execution_time") == expected, raw
+        finally:
+            monkeypatch.undo()
+    _reload_scout_module()
+
+
+def test_scout_max_coins_is_env_tunable(monkeypatch) -> None:
+    """SCOUT_MAX_COINS rewrites the shortlist size; junk falls back to 3."""
+    from crypto_council_flow.crews.council.council_crew import CouncilScoutCrew
+
+    for raw, expected in (("5", "exactly 5"), ("", "exactly 3"), ("junk", "exactly 3"), ("0", "exactly 3"), ("-2", "exactly 3")):
+        monkeypatch.setenv("SCOUT_MAX_COINS", raw)
+        _reload_scout_module()
+        try:
+            crew = CouncilScoutCrew().crew()
+            (t,) = [t for t in crew.tasks if t.name == "market_scout_task"]
+            assert expected in t.description, raw
         finally:
             monkeypatch.undo()
     _reload_scout_module()

@@ -58,6 +58,7 @@ from crypto_council_flow.crews.council.council_crew import (
     CouncilScoutCrew,
     PortfolioAction,
     PortfolioPlan,
+    _env_int,
 )
 from crypto_council_flow.tools.execution_base import (
     MODE_PAPER,
@@ -104,7 +105,7 @@ RISK_TICK_INTERVAL_SECONDS: int = _env_seconds("COUNCIL_RISK_TICK_INTERVAL_S", 6
 # Wake-up granularity of the outer loop. Deliberately NOT env-tunable: every
 # step above gates on its own interval, so this only bounds how long a due
 # cycle can sit idle between scheduler passes.
-SCHEDULER_TICK_SECONDS: int = 60
+SCHEDULER_TICK_SECONDS: int = _env_seconds("COUNCIL_SCHEDULER_TICK_S", 60)
 DEFAULT_VS_CURRENCY: str = "usd"
 DEFAULT_BASE_CURRENCY: str = "usd"
 DEFAULT_RSI_PERIOD: int = int(os.getenv("COUNCIL_RSI_PERIOD", "14"))
@@ -1635,15 +1636,18 @@ def _parse_inputs(argv: list[str]) -> dict[str, Any]:
       --max-single-position <float> max single-coin % (default: 5)
       --once                   run one full cycle and exit
       --max-hold-days <int>    deterministic max hold, days (default: 1)
+      --max-coins <int>       analysis cap, coins per cycle (default: 10, env COUNCIL_MAX_COINS)
+      --fast                  skip portfolio extras in analysis (env COUNCIL_FAST=true)
     """
     inputs: dict[str, Any] = {
-        "account_size": 10_000.0,
         "base_currency": "usd",
         "period": DEFAULT_RSI_PERIOD,
         "atr_period": DEFAULT_ATR_PERIOD,
         "max_total_exposure_pct": 30.0,
         "max_single_position_pct": 5.0,
         "max_hold_days": int(os.getenv("COUNCIL_MAX_HOLD_DAYS", "1")),
+        "max_coins": _env_int("COUNCIL_MAX_COINS", 10),
+        "fast": os.getenv("COUNCIL_FAST", "false").strip().lower() == "true",
     }
     i = 1
     while i < len(argv):
@@ -1669,7 +1673,6 @@ def _parse_inputs(argv: list[str]) -> dict[str, Any]:
             except ValueError:
                 pass
             i += 2
-
         elif arg == "--once":
             inputs["_once"] = True
             i += 1
@@ -1691,6 +1694,15 @@ def _parse_inputs(argv: list[str]) -> dict[str, Any]:
             except ValueError:
                 pass
             i += 2
+        elif arg in ("--max-coins", "--max_coins") and i + 1 < len(argv):
+            try:
+                inputs["max_coins"] = max(1, int(argv[i + 1]))
+            except ValueError:
+                pass
+            i += 2
+        elif arg == "--fast":
+            inputs["fast"] = True
+            i += 1
         else:
             i += 1
     return inputs
@@ -1709,6 +1721,8 @@ async def _run_async(
     max_single_position_pct: float = 5.0,
     max_hold_days: int = 1,
     base_currency: str = "usd",
+    max_coins: int = 10,
+    fast: bool = False,
 ) -> None:
     """
     Outer async scheduler.
@@ -1732,6 +1746,8 @@ async def _run_async(
     flow.state.max_total_exposure_pct = max_total_exposure_pct
     flow.state.max_single_position_pct = max_single_position_pct
     flow.state.max_hold_days = max_hold_days
+    flow.state.max_coins = max(1, max_coins)
+    flow.state.fast = fast
 
     last_scout_time: float = 0.0        # force scout on first iteration
     last_analysis_time: float = 0.0     # force analysis on first iteration
@@ -1835,6 +1851,8 @@ def kickoff() -> None:
             max_total_exposure_pct=inputs.get("max_total_exposure_pct", 30.0),
             max_single_position_pct=inputs.get("max_single_position_pct", 5.0),
             max_hold_days=inputs.get("max_hold_days", int(os.getenv("COUNCIL_MAX_HOLD_DAYS", "1"))),
+            max_coins=inputs.get("max_coins", int(os.getenv("COUNCIL_MAX_COINS", "10"))),
+            fast=inputs.get("fast", False),
         )
     )
 

@@ -138,6 +138,9 @@ def _env_int(name: str, default: int) -> int:
 # Total wall-clock budget (seconds) for the market-scout agent. Env-tunable
 # because the right value depends on the model and network the operator runs.
 SCOUT_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_SCOUT_MAX_EXECUTION_TIME", 500)
+
+# Shortlist size for the market-scout task. Env-tunable; blank/junk/<=0 falls back to 3.
+SCOUT_MAX_COINS: int = _env_int("SCOUT_MAX_COINS", 3)
 TECHNICAL_ANALYST_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_TECHNICAL_ANALYST_MAX_EXECUTION_TIME", 420)
 SENTIMENT_ANALYST_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_SENTIMENT_ANALYST_MAX_EXECUTION_TIME", 300)
 RISK_MANAGER_MAX_EXECUTION_TIME: int = _env_int("COUNCIL_RISK_MANAGER_MAX_EXECUTION_TIME", 300)
@@ -333,8 +336,12 @@ class CouncilScoutCrew:
 
     @task
     def market_scout_task(self) -> Task:
+        cfg = dict(self.tasks_config["market_scout_task"])  # type: ignore[index]
+        cfg["description"] = cfg.get("description", "").replace(
+            "exactly 3 candidates", f"exactly {SCOUT_MAX_COINS} candidates"
+        )
         return Task(
-            config=self.tasks_config["market_scout_task"],  # type: ignore[index]
+            config=cfg,
             output_pydantic=ScoutShortlist,
         )
 

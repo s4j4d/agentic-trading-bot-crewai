@@ -237,6 +237,7 @@ Console prints per-cycle timings (`⏱ Scout/Analysis/Portfolio`) and a
 | Execution venue override | `EXECUTION_EXCHANGE` env | inherits `EXCHANGE` |
 | Live execution log | `EXECUTION_LOG_PATH` env | `output/live_executions.jsonl` |
 | Scout agent time budget | `COUNCIL_SCOUT_MAX_EXECUTION_TIME` env (seconds) | 500 |
+| Scout shortlist size | `SCOUT_MAX_COINS` env (coins) | 3 |
 | Technical analyst time budget | `COUNCIL_TECHNICAL_ANALYST_MAX_EXECUTION_TIME` env (seconds) | 420 |
 | Sentiment analyst time budget | `COUNCIL_SENTIMENT_ANALYST_MAX_EXECUTION_TIME` env (seconds) | 300 |
 | Risk manager time budget | `COUNCIL_RISK_MANAGER_MAX_EXECUTION_TIME` env (seconds) | 300 |
