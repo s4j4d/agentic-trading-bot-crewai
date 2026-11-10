@@ -69,6 +69,12 @@ market_scout_task:
        - maximum rolling 24h range
        - frequency of significant hourly price movements
        - sufficient trading volume
+       
+       CRITICAL: The volatility_screener returns LIVE CoinGecko data.
+       Do NOT use any pre-existing knowledge or cached lists. Do NOT
+       reference historical dates like "2024-05-08" or any stale
+       volatility rankings. Your output must reflect the current
+       market state based solely on the tool results.
 
     4. new_listings (top_n=10)
        Identify newer market entries that may experience elevated volatility

@@ -32,9 +32,7 @@
     ),
     "verbose": false,
     "allow_delegation": false,
-    // Reasoning enabled so the scout plans its scan before acting
-    "reasoning": false,
-    "max_reasoning_attempts":3
+    "reasoning": false
   },
 
   "technical_analyst": {
