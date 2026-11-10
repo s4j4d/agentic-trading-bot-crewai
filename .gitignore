@@ -9,4 +9,5 @@ memory
 .crewai
 output
 .tmp_crewai_storage/
+graphify-out/
 
