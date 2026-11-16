@@ -1,6 +1,6 @@
 portfolio_management_task:
-  description: >
-    Build a cap-aware paper rebalance plan from the current book and fresh signals.
+  description: >-
+    Build a cap-aware rebalance plan from the current book and fresh signals.
 
     Account size: {account_size} {base_currency} | Max total exposure:
     {max_total_exposure_pct}% | Max single position: {max_single_position_pct}%.
@@ -9,7 +9,7 @@ portfolio_management_task:
     volatility, not daily trends. Prefer positions that can resolve within the
     same day.
 
-    Current open paper positions (JSON array of {"coin_id", "position"}):
+    Current open positions (JSON array of {"coin_id", "position"}):
     {open_positions_json}
 
     Merged opportunities (JSON array of {"coin_id",
