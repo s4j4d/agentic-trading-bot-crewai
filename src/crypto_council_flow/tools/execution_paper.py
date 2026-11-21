@@ -98,7 +98,7 @@ class PaperExecutionClient(ExecutionClient):
         quote_currency: str | None = None,
         fee_bps: float | None = None,
     ):
-        quote = quote_currency or os.getenv("EXECUTION_QUOTE", "usd")
+        quote = quote_currency or os.getenv("EXCHANGE_QUOTE", "usd")
         super().__init__(quote_currency=quote)
         # Defaults mirror main.py's constants but are defined locally to avoid
         # a circular import; main.py passes its own (possibly monkeypatched)

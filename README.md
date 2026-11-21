@@ -166,8 +166,8 @@ Two authentication schemes are supported:
 
 | Scheme | Vars | Sends |
 |---|---|---|
-| Legacy v2 token | `EXCHANGE_API_KEY` (+ `EXECUTION_API_KEY`) | `Authorization: Token <key>` |
-| Ed25519 API key | `EXECUTION_API_KEY` + `EXECUTION_API_SECRET` | `Nobitex-Key` / `Nobitex-Signature` / `Nobitex-Timestamp` |
+| Legacy v2 token | `EXCHANGE_API_KEY` | `Authorization: Token *** |
+| Ed25519 API key | `EXCHANGE_API_KEY` + `EXCHANGE_API_SECRET` | `Nobitex-Key` / `Nobitex-Signature` / `Nobitex-Timestamp` |
 
 The Ed25519 signature covers `timestamp + METHOD + full_path + raw_body`
 and is recomputed on every attempt, because each retry needs a fresh

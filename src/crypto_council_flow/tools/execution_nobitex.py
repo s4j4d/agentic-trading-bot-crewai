@@ -22,9 +22,9 @@ min-notional source              ``/v2/options`` (``nobitex.minOrders``) GET
 ===============================  ==============================  =========
 
 Auth: two schemes are supported, chosen by which credential is configured.
-``Authorization: Token <token>`` (legacy v2 token auth) is used when only
+``Authorization: Token *** (legacy v2 token auth) is used when only
 an API token is available. When an Ed25519 key pair is configured
-(``EXECUTION_API_KEY`` = public key, ``EXECUTION_API_SECRET`` = private-key
+(``EXCHANGE_API_KEY`` = public key, ``EXCHANGE_API_SECRET`` = private-key
 seed), each request is signed instead — ``Nobitex-Key`` /
 ``Nobitex-Signature`` / ``Nobitex-Timestamp`` over
 ``timestamp + METHOD + full_path + raw_body`` — per Nobitex's API-key guide.
@@ -163,7 +163,7 @@ def _load_ed25519_private_key(secret: str) -> "Any":
         raise
     except Exception as exc:
         raise ExecutionError(
-            "nobitex: EXECUTION_API_SECRET is not a valid URL-safe Base64 "
+            "nobitex: EXCHANGE_API_SECRET is not a valid URL-safe Base64 "
             "Ed25519 private key",
             exchange="nobitex",
         ) from exc
@@ -254,10 +254,10 @@ class NobitexExecutionClient(ExecutionClient):
 
     Configuration (all env vars — nothing hardcoded, per project convention):
 
-    * ``EXECUTION_API_KEY`` / ``EXCHANGE_API_KEY`` — token (``TRADE`` scope for
+    * ``EXCHANGE_API_KEY`` — token (``TRADE`` scope for
       placing/cancelling, ``READ`` for balances/orders/trades).
-    * ``EXECUTION_API_BASE`` / ``EXCHANGE_API_BASE`` — base URL.
-    * ``EXECUTION_QUOTE`` / ``EXCHANGE_QUOTE`` — quote currency (``rls``/``usdt``).
+    * ``EXCHANGE_API_BASE`` — base URL.
+    * ``EXCHANGE_QUOTE`` — quote currency (``rls``/``usdt``).
     * ``EXECUTION_QTY_DECIMALS`` / ``EXECUTION_PRICE_DECIMALS`` — rounding
       precision when the venue does not publish per-pair tick/lot.
     * ``EXECUTION_MIN_NOTIONAL`` — hard override for the minimum order value in
@@ -285,14 +285,12 @@ class NobitexExecutionClient(ExecutionClient):
     ):
         quote = (
             quote_currency
-            or os.getenv("EXECUTION_QUOTE")
             or os.getenv("EXCHANGE_QUOTE")
             or "rls"
         )
         super().__init__(quote_currency=quote)
         self.base_url = (
             base_url
-            or os.getenv("EXECUTION_API_BASE")
             or os.getenv("EXCHANGE_API_BASE")
             or _DEFAULT_BASE_URL
         ).rstrip("/")
@@ -302,7 +300,7 @@ class NobitexExecutionClient(ExecutionClient):
         #
         # Explicit constructor arguments win as a *pair* and are never merged
         # with env vars: a caller that passes api_key="TOKEN" without a secret
-        # means token auth, even if EXECUTION_API_SECRET happens to be set in
+        # means token auth, even if EXCHANGE_API_SECRET happens to be set in
         # this process. Mixing the two sources would make the auth mode depend
         # on ambient environment state rather than on the caller's intent.
         # Only when *both* credentials come from the constructor, or neither
@@ -314,13 +312,11 @@ class NobitexExecutionClient(ExecutionClient):
             secret = (
                 api_secret
                 if api_secret is not None
-                else os.getenv("EXECUTION_API_SECRET")
-                or os.getenv("EXCHANGE_API_SECRET")
+                else os.getenv("EXCHANGE_API_SECRET")
                 or None
             )
             key = (
                 api_key
-                or os.getenv("EXECUTION_API_KEY")
                 or os.getenv("EXCHANGE_API_KEY")
                 or None
             )
@@ -471,7 +467,7 @@ class NobitexExecutionClient(ExecutionClient):
             if resp.status_code == 401 or resp.status_code == 403:
                 raise ExecutionError(
                     f"{self.name}: auth rejected ({resp.status_code}) on {endpoint}; "
-                    "check EXECUTION_API_KEY scope",
+                    "check EXCHANGE_API_KEY scope",
                     exchange=self.name,
                     payload=data,
                 )

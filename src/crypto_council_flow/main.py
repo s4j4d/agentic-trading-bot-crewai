@@ -1279,7 +1279,7 @@ def _reconcile_live_positions(
 
 def base_currency_hint() -> str:
     """Quote currency for the execution client, from env (default usd)."""
-    return os.getenv("EXECUTION_QUOTE", DEFAULT_BASE_CURRENCY)
+    return os.getenv("EXCHANGE_QUOTE", DEFAULT_BASE_CURRENCY)
 
 
 def _regenerate_portfolio_panel() -> None:

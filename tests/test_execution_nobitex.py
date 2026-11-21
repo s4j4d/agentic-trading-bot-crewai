@@ -373,7 +373,7 @@ def test_factory_live_mode_returns_nobitex(monkeypatch):
 
     monkeypatch.setenv("EXECUTION_MODE", "live")
     monkeypatch.setenv("EXECUTION_EXCHANGE", "nobitex")
-    monkeypatch.setenv("EXECUTION_API_KEY", "TOKEN123")
+    monkeypatch.setenv("EXCHANGE_API_KEY", "TOKEN123")
     client = get_execution_client()
     assert isinstance(client, NobitexExecutionClient)
     assert client.name == "nobitex"
@@ -571,13 +571,13 @@ def test_bad_secret_fails_loudly():
             quote_currency="rls",
             session=FakeSession(),
         )
-    assert "EXECUTION_API_SECRET" in str(exc.value)
+    assert "EXCHANGE_API_SECRET" in str(exc.value)
 
 
 def test_secret_read_from_env(monkeypatch):
-    """EXECUTION_API_SECRET (and the EXCHANGE_ alias) select signed auth."""
-    monkeypatch.setenv("EXECUTION_API_KEY", _ED_PUBKEY)
-    monkeypatch.setenv("EXECUTION_API_SECRET", _ED_SEED)
+    """EXCHANGE_API_SECRET selects signed auth."""
+    monkeypatch.setenv("EXCHANGE_API_KEY", _ED_PUBKEY)
+    monkeypatch.setenv("EXCHANGE_API_SECRET", _ED_SEED)
     c = NobitexExecutionClient(session=FakeSession(), quote_currency="rls")
     assert c._ed25519_key is not None
     # API-key auth owns the Authorization header space entirely.
@@ -585,7 +585,7 @@ def test_secret_read_from_env(monkeypatch):
 
 
 def test_exchange_alias_secret_read_from_env(monkeypatch):
-    """EXCHANGE_API_SECRET is the accepted alias for EXECUTION_API_SECRET."""
+    """EXCHANGE_API_SECRET selects signed auth (primary credential var)."""
     monkeypatch.setenv("EXCHANGE_API_KEY", _ED_PUBKEY)
     monkeypatch.setenv("EXCHANGE_API_SECRET", _ED_SEED)
     c = NobitexExecutionClient(session=FakeSession())
@@ -593,7 +593,7 @@ def test_exchange_alias_secret_read_from_env(monkeypatch):
 
 
 def test_credentials_are_isolated_between_tests(monkeypatch):
-    """A leaked EXECUTION_API_SECRET must not flip later clients to signed auth.
+    """A leaked EXCHANGE_API_SECRET must not flip later clients to signed auth.
 
     Regression test for a real leak: a test that set the env var and then
     failed (so monkeypatch never undid it) left every later client in the
@@ -604,10 +604,10 @@ def test_credentials_are_isolated_between_tests(monkeypatch):
     that fixture is ever removed or narrowed.
     """
     # Prove the fixture is doing the work: without it, this would be set.
-    monkeypatch.setenv("EXECUTION_API_SECRET", _ED_SEED)
-    assert os.environ.get("EXECUTION_API_SECRET") is not None
+    monkeypatch.setenv("EXCHANGE_API_SECRET", _ED_SEED)
+    assert os.environ.get("EXCHANGE_API_SECRET") is not None
 
-    monkeypatch.delenv("EXECUTION_API_SECRET")
+    monkeypatch.delenv("EXCHANGE_API_SECRET")
     c = NobitexExecutionClient(api_key="TOKEN123", session=FakeSession())
     assert c._ed25519_key is None
     assert c._session.headers["Authorization"] == "Token TOKEN123"
@@ -616,8 +616,6 @@ def test_credentials_are_isolated_between_tests(monkeypatch):
 def test_no_ambient_credentials_during_tests():
     """The suite must not see credentials from the developer's own shell."""
     for var in (
-        "EXECUTION_API_KEY",
-        "EXECUTION_API_SECRET",
         "EXCHANGE_API_KEY",
         "EXCHANGE_API_SECRET",
     ):
