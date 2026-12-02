@@ -42,6 +42,8 @@ import os
 import re
 import sys
 import time
+from dotenv import load_dotenv
+load_dotenv(dotenv_path="../../.env")
 os.environ["OTEL_SDK_DISABLED"] = "true"
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone

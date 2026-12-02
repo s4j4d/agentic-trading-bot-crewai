@@ -274,8 +274,6 @@ class NobitexExecutionClient(ExecutionClient):
 
     def __init__(
         self,
-        api_key: str | None = None,
-        api_secret: str | None = None,
         base_url: str | None = None,
         quote_currency: str | None = None,
         timeout: int | None = None,
@@ -305,21 +303,15 @@ class NobitexExecutionClient(ExecutionClient):
         # on ambient environment state rather than on the caller's intent.
         # Only when *both* credentials come from the constructor, or neither
         # does, are env vars consulted for the other half.
-        pair_given = api_key is not None or api_secret is not None
-        if pair_given and (api_key is None or api_secret is None):
-            secret, key = api_secret, api_key
-        else:
-            secret = (
-                api_secret
-                if api_secret is not None
-                else os.getenv("EXCHANGE_API_SECRET")
-                or None
+
+        secret = (
+                os.getenv("EXCHANGE_API_SECRET")
             )
-            key = (
-                api_key
-                or os.getenv("EXCHANGE_API_KEY")
-                or None
+        key = (
+                os.getenv("EXCHANGE_API_KEY")
             )
+        if key is None or secret is None:
+            raise ValueError("Both API key and secret are required")
         self.api_key = key
         self.api_secret = secret
         self._ed25519_key = (
@@ -408,7 +400,7 @@ class NobitexExecutionClient(ExecutionClient):
                 )
                 headers.update(
                     {
-                        "Nobitex-Key": self.api_key or "",
+                        "Nobitex-Key": self.api_key,
                         "Nobitex-Signature": signature,
                         "Nobitex-Timestamp": timestamp,
                     }

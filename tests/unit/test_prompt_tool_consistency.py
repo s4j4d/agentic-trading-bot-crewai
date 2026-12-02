@@ -21,7 +21,7 @@ from crypto_council_flow.crews.council.council_crew import (
     CouncilScoutCrew,
 )
 
-_REPO = Path(__file__).resolve().parents[1]
+_REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src" / "crypto_council_flow"
 _CREWS = _SRC / "crews" / "council"
 _TOOLS = _SRC / "tools"

@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 def _load_panel_mod():
-    path = Path(__file__).resolve().parent.parent / "scripts" / "portfolio_panel.py"
+    path = Path(__file__).resolve().parent.parent.parent / "scripts" / "portfolio_panel.py"
     spec = importlib.util.spec_from_file_location("portfolio_panel", path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)

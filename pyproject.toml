@@ -25,6 +25,10 @@ project_id = "2979911b-3dac-4ddf-8065-4919651178e8"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-v --tb=short"
+markers = [
+    "slow: marks tests as slow / integration (deselect with '-m \"not slow\"')",
+    "nobitex_integration: live Nobitex API integration test (deselect with '-m \"not nobitex_integration\"')",
+]
 
 [dependency-groups]
 dev = [
