@@ -21,35 +21,50 @@ from crypto_council_flow.tools.execution_abstract import ExecutionAbstract, Exec
 
 
 #: Nobitex public REST API base URL.
-DEFAULT_BASE_URL = "https://apiv2.nobitex.ir"
+#: Read from ``EXCHANGE_BASE_URL`` env var, defaults to ``https://apiv2.nobitex.ir``.
+DEFAULT_BASE_URL = os.getenv("EXCHANGE_BASE_URL", "https://apiv2.nobitex.ir")
 
 
 #: Default timeout for public (unauthenticated) requests.
-DEFAULT_TIMEOUT = 10
+#: Read from ``EXCHANGE_TIMEOUT`` env var, defaults to ``10``.
+DEFAULT_TIMEOUT = int(os.getenv("EXCHANGE_TIMEOUT", "10"))
 
 
 #: Default timeout for authenticated (signed) requests.
-DEFAULT_SIGNED_TIMEOUT = 20
+#: Read from ``EXCHANGE_SIGNED_TIMEOUT`` env var, defaults to ``20``.
+DEFAULT_SIGNED_TIMEOUT = int(os.getenv("EXCHANGE_SIGNED_TIMEOUT", "20"))
 
 
 #: Default maximum retries for signed requests.
-DEFAULT_MAX_RETRIES = 3
+#: Read from ``EXCHANGE_MAX_RETRIES`` env var, defaults to ``3``.
+DEFAULT_MAX_RETRIES = int(os.getenv("EXCHANGE_MAX_RETRIES", "3"))
 
 
 #: Default backoff factor (seconds) between retries.
-DEFAULT_BACKOFF = 0.5
+#: Read from ``EXCHANGE_BACKOFF`` env var, defaults to ``0.5``.
+DEFAULT_BACKOFF = float(os.getenv("EXCHANGE_BACKOFF", "0.5"))
+
+
+#: API key read from ``EXCHANGE_API_KEY`` env var.
+API_KEY = os.getenv("EXCHANGE_API_KEY")
+
+#: API secret read from ``EXCHANGE_API_SECRET`` env var.
+API_SECRET = os.getenv("EXCHANGE_API_SECRET")
 
 
 #: Quote currency default for Nobitex (rial).
-DEFAULT_QUOTE_CURRENCY = "rls"
+#: Read from ``EXCHANGE_QUOTE_CURRENCY`` env var, defaults to ``"rls"``.
+DEFAULT_QUOTE_CURRENCY = os.getenv("EXCHANGE_QUOTE_CURRENCY", "rls")
 
 
 #: Legacy token-auth scheme flag.
-LEGACY_TOKEN_AUTH = "token"
+#: Read from ``EXCHANGE_LEGACY_TOKEN_AUTH`` env var, defaults to ``"token"``.
+LEGACY_TOKEN_AUTH = os.getenv("EXCHANGE_LEGACY_TOKEN_AUTH", "token")
 
 
 #: Ed25519 signed-auth scheme flag.
-SIGNED_AUTH = "signed"
+#: Read from ``EXCHANGE_SIGNED_AUTH`` env var, defaults to ``"signed"``.
+SIGNED_AUTH = os.getenv("EXCHANGE_SIGNED_AUTH", "signed")
 
 
 # ---------------------------------------------------------------------------
@@ -68,20 +83,20 @@ class NobitexClient(ExchangeAbstract):
     def __init__(
         self,
         base_url: str = DEFAULT_BASE_URL,
-        api_key: str | None = None,
-        api_secret: str | None = None,
         quote_currency: str = DEFAULT_QUOTE_CURRENCY,
         timeout: int = DEFAULT_SIGNED_TIMEOUT,
     ):
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
-        self.api_secret = api_secret
+        # Read API key from env if not provided
+        self.api_key = os.getenv("EXCHANGE_API_KEY")
+        # Read API secret from env if not provided
+        self.api_secret = os.getenv("EXCHANGE_API_SECRET")
         self.timeout = timeout
         self.max_retries = DEFAULT_MAX_RETRIES
         self.backoff = DEFAULT_BACKOFF
         self._session = requests.Session()
-        if api_key:
-            self._session.headers.update({"Authorization": f"Token {api_key}"})
+        if self.api_key:
+            self._session.headers.update({"Authorization": f"Token {self.api_key}"})
         # Cache for min-notion / step sizes, populated on first query.
         self._market_constraints: dict[str, dict[str, Any]] = {}
         self.quote_currency = quote_currency
