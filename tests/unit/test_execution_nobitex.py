@@ -1,4 +1,4 @@
-"""Tests for NobitexExecutionClient — the live execution client (Phase 3).
+"""Tests for NobitexClient — the live execution client (Phase 3).
 
 All tests use a fake ``requests.Session`` so nothing touches the network.
 """
@@ -11,14 +11,14 @@ import os
 import pytest
 import requests
 
-from crypto_council_flow.tools.execution_base import (
+from crypto_council_flow.tools.exchange_client import (
     ExecutionError,
     OrderRequest,
     OrderSide,
     OrderStatus,
     OrderType,
 )
-from crypto_council_flow.tools.execution_nobitex import NobitexExecutionClient
+from crypto_council_flow.tools.nobitex_client import NobitexClient
 
 
 # ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ class FakeSession(requests.Session):
 
 
 def _client(session=None, **kw):
-    c = NobitexExecutionClient(
+    c = NobitexClient(
         api_key="TOKEN123",
         base_url="https://apiv2.nobitex.ir",
         quote_currency="rls",
@@ -369,19 +369,19 @@ def test_get_fills_paginates_until_hasnext_false():
 # ---------------------------------------------------------------------------
 
 def test_factory_live_mode_returns_nobitex(monkeypatch):
-    from crypto_council_flow.tools.execution_base import get_execution_client
+    from crypto_council_flow.tools.exchange_client import get_execution_client
 
     monkeypatch.setenv("EXECUTION_MODE", "live")
     monkeypatch.setenv("EXECUTION_EXCHANGE", "nobitex")
     monkeypatch.setenv("EXCHANGE_API_KEY", "TOKEN123")
     client = get_execution_client()
-    assert isinstance(client, NobitexExecutionClient)
+    assert isinstance(client, NobitexClient)
     assert client.name == "nobitex"
     assert client.is_simulated is False
 
 
 def test_factory_halted_raises(monkeypatch):
-    from crypto_council_flow.tools.execution_base import (
+    from crypto_council_flow.tools.exchange_client import (
         ExecutionHalted,
         get_execution_client,
     )
@@ -422,7 +422,7 @@ _ED_PUBKEY = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
 
 def _signed_client(session=None, **kw):
     """A client configured for Ed25519 API-key auth (never touches the net)."""
-    return NobitexExecutionClient(
+    return NobitexClient(
         api_key=_ED_PUBKEY,
         api_secret=_ED_SEED,
         base_url="https://apiv2.nobitex.ir",
@@ -434,14 +434,14 @@ def _signed_client(session=None, **kw):
 
 def test_signature_matches_documented_vector(monkeypatch):
     """Signature over timestamp+METHOD+full_path+raw_body, URL-safe Base64."""
-    from crypto_council_flow.tools.execution_nobitex import (
+    from crypto_council_flow.tools.nobitex_client import (
         _build_signed_body,
         _load_ed25519_private_key,
         _sign_request,
     )
 
     monkeypatch.setattr(
-        "crypto_council_flow.tools.execution_nobitex.time.time",
+        "crypto_council_flow.tools.nobitex_client.time.time",
         lambda: 1700000000,
     )
     key = _load_ed25519_private_key(_ED_SEED)
@@ -459,7 +459,7 @@ def test_public_key_derives_from_private_seed():
     """api_key (Nobitex-Key) must be the public half of api_secret."""
     import base64
 
-    from crypto_council_flow.tools.execution_nobitex import (
+    from crypto_council_flow.tools.nobitex_client import (
         _load_ed25519_private_key,
     )
 
@@ -470,7 +470,7 @@ def test_public_key_derives_from_private_seed():
 def test_ed25519_request_headers_and_exact_body(monkeypatch):
     """Signed requests carry the three Nobitex headers and byte-exact body."""
     monkeypatch.setattr(
-        "crypto_council_flow.tools.execution_nobitex.time.time",
+        "crypto_council_flow.tools.nobitex_client.time.time",
         lambda: 1700000000,
     )
     s = FakeSession([FakeResponse({"status": "ok", "wallets": []})])
@@ -497,7 +497,7 @@ def test_ed25519_request_headers_and_exact_body(monkeypatch):
 def test_query_string_is_part_of_the_signed_path(monkeypatch):
     """GET with a query string signs the full path, not just the endpoint."""
     monkeypatch.setattr(
-        "crypto_council_flow.tools.execution_nobitex.time.time",
+        "crypto_council_flow.tools.nobitex_client.time.time",
         lambda: 1700000001,
     )
     s = FakeSession([FakeResponse({"status": "ok", "trades": []})])
@@ -513,7 +513,7 @@ def test_query_string_is_part_of_the_signed_path(monkeypatch):
 
 def test_signature_covers_query_string_not_endpoint_only():
     """Proof the query string is inside the signed path, not beside it."""
-    from crypto_council_flow.tools.execution_nobitex import (
+    from crypto_council_flow.tools.nobitex_client import (
         _sign_request,
         _load_ed25519_private_key,
     )
@@ -528,7 +528,7 @@ def test_each_retry_is_resigned_with_a_fresh_timestamp(monkeypatch):
     """A retry must not replay a stale timestamp (venue allows 30s skew)."""
     stamps = iter([1700000000, 1700000060])
     monkeypatch.setattr(
-        "crypto_council_flow.tools.execution_nobitex.time.time",
+        "crypto_council_flow.tools.nobitex_client.time.time",
         lambda: next(stamps),
     )
     s = FakeSession([FakeResponse({"status": "ok"}, status_code=500),
@@ -547,7 +547,7 @@ def test_each_retry_is_resigned_with_a_fresh_timestamp(monkeypatch):
 def test_token_auth_still_works_without_a_secret():
     """Legacy v2 token auth is unchanged: Authorization header, json= body."""
     s = FakeSession([FakeResponse({"status": "ok", "wallets": []})])
-    c = NobitexExecutionClient(
+    c = NobitexClient(
         api_key="TOKEN123",
         base_url="https://apiv2.nobitex.ir",
         quote_currency="rls",
@@ -565,7 +565,7 @@ def test_token_auth_still_works_without_a_secret():
 def test_bad_secret_fails_loudly():
     """A malformed private key must not silently fall back to token auth."""
     with pytest.raises(ExecutionError) as exc:
-        NobitexExecutionClient(
+        NobitexClient(
             api_key=_ED_PUBKEY,
             api_secret="not-a-key",
             quote_currency="rls",
@@ -578,7 +578,7 @@ def test_secret_read_from_env(monkeypatch):
     """EXCHANGE_API_SECRET selects signed auth."""
     monkeypatch.setenv("EXCHANGE_API_KEY", _ED_PUBKEY)
     monkeypatch.setenv("EXCHANGE_API_SECRET", _ED_SEED)
-    c = NobitexExecutionClient(session=FakeSession(), quote_currency="rls")
+    c = NobitexClient(session=FakeSession(), quote_currency="rls")
     assert c._ed25519_key is not None
     # API-key auth owns the Authorization header space entirely.
     assert "Authorization" not in c._session.headers
@@ -588,7 +588,7 @@ def test_exchange_alias_secret_read_from_env(monkeypatch):
     """EXCHANGE_API_SECRET selects signed auth (primary credential var)."""
     monkeypatch.setenv("EXCHANGE_API_KEY", _ED_PUBKEY)
     monkeypatch.setenv("EXCHANGE_API_SECRET", _ED_SEED)
-    c = NobitexExecutionClient(session=FakeSession())
+    c = NobitexClient(session=FakeSession())
     assert c._ed25519_key is not None
 
 
@@ -608,7 +608,7 @@ def test_credentials_are_isolated_between_tests(monkeypatch):
     assert os.environ.get("EXCHANGE_API_SECRET") is not None
 
     monkeypatch.delenv("EXCHANGE_API_SECRET")
-    c = NobitexExecutionClient(api_key="TOKEN123", session=FakeSession())
+    c = NobitexClient(api_key="TOKEN123", session=FakeSession())
     assert c._ed25519_key is None
     assert c._session.headers["Authorization"] == "Token TOKEN123"
 
