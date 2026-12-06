@@ -20,6 +20,8 @@ import requests
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from crypto_council_flow.tools.tool_inputs import ClampedInput
+
 
 _DEFAULT_TIMEOUT = 10
 _COINGECKO_BASE = "https://api.coingecko.com/api/v3"
@@ -42,7 +44,7 @@ def _fetch_daily_closes(coin_id: str, vs_currency: str, days: int) -> np.ndarray
 # Position Sizing Tool (Kelly + fixed-risk)
 # ---------------------------------------------------------------------------
 
-class PositionSizingInput(BaseModel):
+class PositionSizingInput(ClampedInput):
     account_size: float = Field(..., gt=0, description="Total trading account size.")
     entry_price: float = Field(..., gt=0, description="Planned entry price for the asset.")
     stop_loss_price: float = Field(..., gt=0, description="Stop-loss price level.")
@@ -144,7 +146,7 @@ class PositionSizingTool(BaseTool):
 # Liquidation Price Calculator
 # ---------------------------------------------------------------------------
 
-class LiquidationPriceInput(BaseModel):
+class LiquidationPriceInput(ClampedInput):
     entry_price: float = Field(..., gt=0, description="Entry price of the leveraged position.")
     leverage_levels: list[float] = Field(
         default=[2.0, 5.0],
@@ -277,7 +279,7 @@ class LiquidationPriceTool(BaseTool):
 # Historical VaR / CVaR Tool
 # ---------------------------------------------------------------------------
 
-class VaRInput(BaseModel):
+class VaRInput(ClampedInput):
     coin_id: str = Field(..., description="CoinGecko coin ID (e.g. 'bitcoin').")
     vs_currency: str = Field(default="usd", description="Quote currency.")
     days: int = Field(default=90, ge=30, le=365, description="Days of price history.")
@@ -377,7 +379,7 @@ class PortfolioVaRTool(BaseTool):
 # Asset Correlation Tool
 # ---------------------------------------------------------------------------
 
-class CorrelationInput(BaseModel):
+class CorrelationInput(ClampedInput):
     coin_id_a: str = Field(..., description="First CoinGecko coin ID (e.g. 'bitcoin').")
     coin_id_b: str = Field(..., description="Second CoinGecko coin ID (e.g. 'ethereum').")
     vs_currency: str = Field(default="usd", description="Quote currency.")

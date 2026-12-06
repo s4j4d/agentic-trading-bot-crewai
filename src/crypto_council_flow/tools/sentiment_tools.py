@@ -20,6 +20,8 @@ import requests
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
+from crypto_council_flow.tools.tool_inputs import ClampedInput
+
 
 _DEFAULT_TIMEOUT = 10  # seconds
 _COINGECKO_BASE = "https://api.coingecko.com/api/v3"
@@ -99,7 +101,7 @@ def _resolve_coin_id(raw_id: str) -> str:
 # Fear & Greed Index Tool
 # ---------------------------------------------------------------------------
 
-class FearGreedInput(BaseModel):
+class FearGreedInput(ClampedInput):
     limit: int = Field(default=7, ge=1, le=30, description="Number of days of history to return.")
 
 
@@ -254,7 +256,7 @@ def _headline_sentiment(text: str) -> str:
     return "neutral"
 
 
-class CryptoNewsInput(BaseModel):
+class CryptoNewsInput(ClampedInput):
     currencies: str = Field(
         default="BTC",
         description=(

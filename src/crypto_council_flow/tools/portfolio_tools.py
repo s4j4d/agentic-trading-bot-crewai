@@ -19,6 +19,8 @@ from typing import Any, Type
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
+from crypto_council_flow.tools.tool_inputs import ClampedInput
+
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -77,7 +79,7 @@ class ExposurePosition(BaseModel):
     model_config = {"extra": "ignore"}
 
 
-class PortfolioExposureInput(BaseModel):
+class PortfolioExposureInput(ClampedInput):
     positions: list[ExposurePosition] = Field(
         default_factory=list,
         description="Open paper positions as [{coin_id, position}].",
@@ -169,7 +171,7 @@ class AllocatorOpportunity(BaseModel):
     model_config = {"extra": "ignore"}
 
 
-class RebalanceAllocatorInput(BaseModel):
+class RebalanceAllocatorInput(ClampedInput):
     opportunities: list[AllocatorOpportunity] = Field(
         default_factory=list,
         description="Ranked opportunities as [{coin_id, score}]. Score 0-100.",

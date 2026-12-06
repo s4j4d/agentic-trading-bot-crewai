@@ -17,6 +17,8 @@ import requests
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
+from crypto_council_flow.tools.tool_inputs import ClampedInput
+
 T = TypeVar("T", bound="ExchangeAbstract")
 
 _DEFAULT_TIMEOUT = 10
@@ -101,7 +103,7 @@ def get_exchange_client() -> ExchangeAbstract:
 # ---------------------------------------------------------------------------
 
 
-class ExchangeMarketsInput(BaseModel):
+class ExchangeMarketsInput(ClampedInput):
     quote_currency: str | None = Field(
         default=None,
         description="Filter markets by quote currency (e.g. 'usdt', 'rls').",
@@ -218,7 +220,7 @@ class ExchangeBatchTickerTool(BaseTool):
         )
 
 
-class ExchangeOHLCInput(BaseModel):
+class ExchangeOHLCInput(ClampedInput):
     symbol: str = Field(..., description="Exchange symbol, e.g. 'BTCUSDT'.")
     timeframe: str = Field(default="1d", description="Timeframe: 1m,5m,15m,1h,4h,1d,1w.")
     days: int = Field(default=30, ge=1, le=365, description="Days of history to fetch.")

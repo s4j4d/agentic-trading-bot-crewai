@@ -9,6 +9,7 @@ from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
 from crypto_council_flow.tools.exchange_abstract import get_exchange_client
+from crypto_council_flow.tools.tool_inputs import ClampedInput
 
 
 _DEFAULT_TIMEOUT = 10
@@ -71,7 +72,7 @@ def _log_return(previous: float, current: float) -> float | None:
 # Trending Coins
 # ---------------------------------------------------------------------------
 
-class TrendingCoinsInput(BaseModel):
+class TrendingCoinsInput(ClampedInput):
     top_n: int = Field(
         default=10,
         ge=1,
@@ -134,7 +135,7 @@ class TrendingCoinsTool(BaseTool):
 # Momentum Screener
 # ---------------------------------------------------------------------------
 
-class MomentumScreenerInput(BaseModel):
+class MomentumScreenerInput(ClampedInput):
     top_n: int = Field(
         default=20,
         ge=1,
@@ -294,7 +295,7 @@ class MomentumScreenerTool(BaseTool):
 # Volatility Screener
 # ---------------------------------------------------------------------------
 
-class VolatilityScreenerInput(BaseModel):
+class VolatilityScreenerInput(ClampedInput):
     top_n: int = Field(
         default=20,
         ge=1,
@@ -745,7 +746,7 @@ class VolatilityScreenerTool(BaseTool):
 # New Listings
 # ---------------------------------------------------------------------------
 
-class NewListingsInput(BaseModel):
+class NewListingsInput(ClampedInput):
     top_n: int = Field(
         default=20,
         ge=1,
@@ -839,7 +840,7 @@ class NewListingsTool(BaseTool):
 # Upcoming Catalysts
 # ---------------------------------------------------------------------------
 
-class UpcomingCatalystsInput(BaseModel):
+class UpcomingCatalystsInput(ClampedInput):
     limit: int = Field(
         default=20,
         ge=1,

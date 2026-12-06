@@ -20,6 +20,7 @@ from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
 from crypto_council_flow.tools.exchange_abstract import get_exchange_client
+from crypto_council_flow.tools.tool_inputs import ClampedInput
 
 
 _COINGECKO_BASE = "https://api.coingecko.com/api/v3"
@@ -246,7 +247,7 @@ def _lows(ohlcv: list[list[float]]) -> np.ndarray:
 # RSI Tool
 # ---------------------------------------------------------------------------
 
-class RSIInput(BaseModel):
+class RSIInput(ClampedInput):
     coin_id: str = Field(
         ...,
         description=(
@@ -313,7 +314,7 @@ class RSITool(BaseTool):
 # MACD Tool
 # ---------------------------------------------------------------------------
 
-class MACDInput(BaseModel):
+class MACDInput(ClampedInput):
     coin_id: str = Field(..., description="CoinGecko coin ID (e.g. 'bitcoin').")
     vs_currency: str = Field(default="usd", description="Quote currency.")
     days: int = Field(default=3, ge=1, le=14, description="Days of hourly history.")
@@ -396,7 +397,7 @@ class MACDTool(BaseTool):
 # Bollinger Bands Tool
 # ---------------------------------------------------------------------------
 
-class BollingerBandsInput(BaseModel):
+class BollingerBandsInput(ClampedInput):
     coin_id: str = Field(..., description="CoinGecko coin ID (e.g. 'bitcoin').")
     vs_currency: str = Field(default="usd", description="Quote currency.")
     days: int = Field(default=3, ge=1, le=14, description="Days of hourly history.")
@@ -473,7 +474,7 @@ class BollingerBandsTool(BaseTool):
 # EMA Cross Tool
 # ---------------------------------------------------------------------------
 
-class EMACrossInput(BaseModel):
+class EMACrossInput(ClampedInput):
     coin_id: str = Field(..., description="CoinGecko coin ID (e.g. 'bitcoin').")
     vs_currency: str = Field(default="usd", description="Quote currency.")
     days: int = Field(default=3, ge=1, le=14, description="Days of hourly history.")
@@ -559,7 +560,7 @@ class EMACrossTool(BaseTool):
 # ATR Tool
 # ---------------------------------------------------------------------------
 
-class ATRInput(BaseModel):
+class ATRInput(ClampedInput):
     coin_id: str = Field(..., description="CoinGecko coin ID (e.g. 'bitcoin').")
     vs_currency: str = Field(default="usd", description="Quote currency.")
     days: int = Field(default=3, ge=1, le=14, description="Days of hourly history.")
