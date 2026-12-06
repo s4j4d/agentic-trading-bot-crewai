@@ -203,7 +203,7 @@ def test_reconcile_no_new_fills_is_a_quiet_summary(live_wiring):
 
 def test_reconcile_fails_open_when_client_is_halted(live_wiring, monkeypatch):
     """EXECUTION_MODE=halted blocks the client but must not crash the cycle."""
-    from crypto_council_flow.tools.execution_base import ExecutionHalted
+    from crypto_council_flow.tools.execution_abstract import ExecutionHalted
 
     def _halted(base_currency=None):
         raise ExecutionHalted("kill switch")

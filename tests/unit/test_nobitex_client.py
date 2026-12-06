@@ -11,7 +11,7 @@ import os
 import pytest
 import requests
 
-from crypto_council_flow.tools.exchange_client import (
+from crypto_council_flow.tools.execution_abstract import (
     ExecutionError,
     OrderRequest,
     OrderSide,
@@ -369,19 +369,22 @@ def test_get_fills_paginates_until_hasnext_false():
 # ---------------------------------------------------------------------------
 
 def test_factory_live_mode_returns_nobitex(monkeypatch):
-    from crypto_council_flow.tools.exchange_client import get_execution_client
+    from crypto_council_flow.tools.execution_abstract import get_execution_client
+    from crypto_council_flow.tools.live_execution import LiveExecution
 
     monkeypatch.setenv("EXECUTION_MODE", "live")
     monkeypatch.setenv("EXECUTION_EXCHANGE", "nobitex")
     monkeypatch.setenv("EXCHANGE_API_KEY", "TOKEN123")
+    monkeypatch.delenv("EXCHANGE_API_SECRET", raising=False)
     client = get_execution_client()
-    assert isinstance(client, NobitexClient)
+    assert isinstance(client, LiveExecution)
+    assert isinstance(client.client, NobitexClient)
     assert client.name == "nobitex"
     assert client.is_simulated is False
 
 
 def test_factory_halted_raises(monkeypatch):
-    from crypto_council_flow.tools.exchange_client import (
+    from crypto_council_flow.tools.execution_abstract import (
         ExecutionHalted,
         get_execution_client,
     )

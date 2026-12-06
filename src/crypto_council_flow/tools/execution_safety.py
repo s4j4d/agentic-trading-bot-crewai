@@ -15,12 +15,12 @@ they can be unit-tested offline exactly like the rest of the flow:
   realized P&L per UTC day (from the reconciled ledger) and refuses new
   risk once the day's loss passes ``EXECUTION_MAX_DAILY_LOSS_PCT`` of the
   account. It fails *closed* (raises
-  :class:`~crypto_council_flow.tools.execution_base.ExecutionHalted`), never
+  :class:`~crypto_council_flow.tools.execution_abstract.ExecutionHalted`), never
   falling back to paper — a circuit breaker that demotes you to simulated
   profits is worse than no breaker.
 
 Both take normalized inputs, so nothing venue-specific leaks in and no
-client knows about them: apply the guards from ``NobitexExecutionClient``
+client knows about them: apply the guards from ``NobitexClient``
 (or any future client) by calling them with plain floats/dicts.
 """
 
@@ -31,7 +31,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
-from .execution_base import ExecutionHalted
+from .execution_abstract import ExecutionHalted
 
 __all__ = [
     "DEFAULT_MAX_DAILY_LOSS_PCT",

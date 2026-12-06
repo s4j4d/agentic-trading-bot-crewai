@@ -63,7 +63,7 @@ from crypto_council_flow.tools.scout_tools import (
     TrendingCoinsTool,
     VolatilityScreenerTool,
 )
-from crypto_council_flow.tools.exchange_base import (
+from crypto_council_flow.tools.exchange_abstract import (
     ExchangeMarketsTool,
     ExchangeOHLCTool,
     ExchangeBatchTickerTool,

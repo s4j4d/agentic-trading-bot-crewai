@@ -1,4 +1,4 @@
-"""Tests for NobitexExecutionClient.apply_plan — the live-apply path (Phase 4).
+"""Tests for NobitexClient.apply_plan — the live-apply path (Phase 4).
 
 All tests use a fake ``requests.Session`` so nothing touches the network.
 """
@@ -10,12 +10,12 @@ import json
 import pytest
 import requests
 
-from crypto_council_flow.tools.execution_base import OrderStatus
-from crypto_council_flow.tools.execution_nobitex import NobitexExecutionClient
+from crypto_council_flow.tools.execution_abstract import OrderStatus
+from crypto_council_flow.tools.nobitex_client import NobitexClient
 
 
 # ---------------------------------------------------------------------------
-# Fake transport (same pattern as test_execution_nobitex.py)
+# Fake transport (same pattern as test_nobitex_client.py)
 # ---------------------------------------------------------------------------
 
 class FakeResponse:
@@ -39,7 +39,7 @@ class FakeSession(requests.Session):
         self._responses = list(responses or [])
         self._exc = exc
 
-    def request(self, method, url, json=None, params=None, timeout=None, **kwargs):  # pyright: ignore[reportIncompatibleMethodOverride] — fake transport, same pattern as test_execution_nobitex.py
+    def request(self, method, url, json=None, params=None, timeout=None, **kwargs):  # pyright: ignore[reportIncompatibleMethodOverride] — fake transport, same pattern as test_nobitex_client.py
         self.calls.append({"method": method, "url": url, "json": json, "params": params})
         if self._exc is not None:
             raise self._exc
@@ -70,7 +70,7 @@ _NO_TRADES = {"status": "ok", "trades": [], "hasNext": False}
 
 
 def _client(session, **kw):
-    c = NobitexExecutionClient(
+    c = NobitexClient(
         api_key="TOKEN123",
         base_url="https://apiv2.nobitex.ir",
         quote_currency="rls",

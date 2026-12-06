@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from crypto_council_flow.tools.execution_base import (
+from crypto_council_flow.tools.execution_abstract import (
     ExecutionHalted,
     get_execution_mode,
     MODE_HALTED,

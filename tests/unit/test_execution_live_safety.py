@@ -21,8 +21,8 @@ from typing import Any
 import pytest
 import requests
 
-from crypto_council_flow.tools.execution_base import ExecutionHalted
-from crypto_council_flow.tools.execution_nobitex import NobitexExecutionClient
+from crypto_council_flow.tools.execution_abstract import ExecutionHalted
+from crypto_council_flow.tools.nobitex_client import NobitexClient
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ def _wallets(btc="0.1", cash="1000000000"):
 
 
 def _client(session, **kw):
-    c = NobitexExecutionClient(
+    c = NobitexClient(
         api_key="TOKEN123",
         base_url="https://apiv2.nobitex.ir",
         quote_currency="rls",
@@ -348,7 +348,7 @@ def test_dry_run_is_never_blocked_by_the_circuit(tmp_path, monkeypatch):
 
 def test_halted_mode_refuses_to_send_orders(tmp_path, monkeypatch):
     """EXECUTION_MODE=halted raises before any order is built or posted."""
-    from crypto_council_flow.tools.execution_base import (
+    from crypto_council_flow.tools.execution_abstract import (
         get_execution_client,
         get_execution_mode,
     )

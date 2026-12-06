@@ -1,4 +1,4 @@
-"""Tests for NobitexExecutionClient.reconcile — live reconciliation (Phase 5).
+"""Tests for NobitexClient.reconcile — live reconciliation (Phase 5).
 
 The venue authors the fills, so a local ledger is a *reconstruction*, not a
 record of our own decisions. These tests pin the contract:
@@ -19,8 +19,8 @@ import json
 import pytest
 import requests
 
-from crypto_council_flow.tools.execution_base import Fill
-from crypto_council_flow.tools.execution_nobitex import NobitexExecutionClient
+from crypto_council_flow.tools.execution_abstract import Fill
+from crypto_council_flow.tools.nobitex_client import NobitexClient
 
 
 class FakeResponse:
@@ -82,7 +82,7 @@ def _wallets_locked(**assets: "tuple[float, float]"):
 
 
 def _client(session, quote="rls"):
-    c = NobitexExecutionClient(
+    c = NobitexClient(
         api_key="TOKEN123", base_url="https://apiv2.nobitex.ir",
         quote_currency=quote, session=session,
     )
@@ -318,7 +318,7 @@ def test_reconcile_is_deterministic_and_sorted():
 
 def test_reconcile_balance_failure_propagates():
     """A venue error must surface, not be swallowed into empty positions."""
-    from crypto_council_flow.tools.execution_base import ExecutionError
+    from crypto_council_flow.tools.execution_abstract import ExecutionError
 
     sess = FakeSession(exc=requests.ConnectionError("venue down"))
     c = _client(sess)
@@ -332,9 +332,9 @@ def test_reconcile_balance_failure_propagates():
 
 def test_abc_reconcile_default_is_noop():
     """Clients that own their ledger (paper) keep the inherited no-op."""
-    from crypto_council_flow.tools import PaperExecutionClient
+    from crypto_council_flow.tools.paper_execution import PaperExecution
 
-    client = PaperExecutionClient()
+    client = PaperExecution()
     assert client.reconcile([], {}) == ({}, [])
 
 

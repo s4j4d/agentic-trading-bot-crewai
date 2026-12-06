@@ -3,7 +3,7 @@
 Connects to Nobitex's authenticated user-data API using the real credentials
 from ``.env`` (or the process environment) and prints the spot wallet balances
 returned by ``POST /users/wallets/list`` through the production
-:class:`NobitexExecutionClient`.
+:class:`NobitexClient`.
 
 This test is intentionally **read-only**: it calls ``get_balances`` and nothing
 else — no orders, no withdrawals, no state changes. It talks to the real
@@ -23,8 +23,8 @@ import os
 
 import pytest
 
-from crypto_council_flow.tools.execution_base import Balance, ExecutionError
-from crypto_council_flow.tools.execution_nobitex import NobitexExecutionClient
+from crypto_council_flow.tools.execution_abstract import Balance, ExecutionError
+from crypto_council_flow.tools.nobitex_client import NobitexClient
 
 
 pytestmark = pytest.mark.nobitex_integration
@@ -47,11 +47,11 @@ def _format_amount(value: float) -> str:
 
 
 @pytest.fixture()
-def wallet_client() -> NobitexExecutionClient:
-    return NobitexExecutionClient()
+def wallet_client() -> NobitexClient:
+    return NobitexClient()
 
 
-def test_nobitex_wallet_balances(wallet_client: NobitexExecutionClient) -> None:
+def test_nobitex_wallet_balances(wallet_client: NobitexClient) -> None:
     """Connect to the Nobitex wallet API and verify real balances come back."""
     with wallet_client as client:
         balances: list[Balance] = client.get_balances()

@@ -19,7 +19,7 @@ import requests
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
-from crypto_council_flow.tools.exchange_base import get_exchange_client
+from crypto_council_flow.tools.exchange_abstract import get_exchange_client
 
 
 _COINGECKO_BASE = "https://api.coingecko.com/api/v3"

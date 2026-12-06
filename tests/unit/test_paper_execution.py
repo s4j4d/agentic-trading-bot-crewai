@@ -1,4 +1,4 @@
-"""Tests for PaperExecutionClient — the paper-ledger client behind the interface."""
+"""Tests for PaperExecution — the paper-ledger client behind the interface."""
 
 from __future__ import annotations
 
@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from crypto_council_flow.tools.execution_paper import PaperExecutionClient
+from crypto_council_flow.tools.paper_execution import PaperExecution
 
 
 def _client(tmp_path, fee_bps=0.0):
-    return PaperExecutionClient(
+    return PaperExecution(
         ledger_path=tmp_path / "paper_ledger.json",
         positions_path=tmp_path / "paper_positions.json",
         quote_currency="usd",
@@ -62,7 +62,7 @@ def test_get_balances_reflects_cash_and_positions(tmp_path):
 
 
 def test_place_order_fills_immediately(tmp_path):
-    from crypto_council_flow.tools.execution_base import OrderRequest, OrderSide
+    from crypto_council_flow.tools.execution_abstract import OrderRequest, OrderSide
 
     c = _client(tmp_path)
     c.apply_plan(
@@ -79,7 +79,7 @@ def test_place_order_fills_immediately(tmp_path):
 
 def test_place_order_unique_order_ids(tmp_path):
     """Two identical orders must produce distinct order_ids for reconciliation."""
-    from crypto_council_flow.tools.execution_base import OrderRequest, OrderSide
+    from crypto_council_flow.tools.execution_abstract import OrderRequest, OrderSide
 
     c = _client(tmp_path)
     c.apply_plan(
@@ -125,7 +125,7 @@ def test_get_fills_filters_by_since_watermark(tmp_path):
 
 def test_get_fills_normalises_close_to_sell(tmp_path):
     """Ledger 'close' rows are reported as OrderSide.SELL in Fill."""
-    from crypto_council_flow.tools.execution_base import OrderSide
+    from crypto_council_flow.tools.execution_abstract import OrderSide
 
     c = _client(tmp_path)
     c.apply_plan(

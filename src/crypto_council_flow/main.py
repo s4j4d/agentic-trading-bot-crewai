@@ -62,7 +62,7 @@ from crypto_council_flow.crews.council.council_crew import (
     PortfolioPlan,
     _env_int,
 )
-from crypto_council_flow.tools.execution_base import (
+from crypto_council_flow.tools.execution_abstract import (
     MODE_PAPER,
     ExecutionError,
     ExecutionHalted,
@@ -988,11 +988,11 @@ def _update_paper_ledger(
 ) -> dict[str, Any]:
     """Fill the plan against the paper ledger using current prices.
 
-    Phase 2: the ledger logic now lives in ``PaperExecutionClient`` so paper is
+    Phase 2: the ledger logic now lives in ``PaperExecution`` so paper is
     just one implementation behind the ``ExecutionClient`` interface. The
     selected execution mode chooses the client (default paper). In ``live``
     mode the client translates plan deltas into real spot orders
-    (``NobitexExecutionClient.apply_plan``, Phase 4); clients without
+    (``LiveExecution.apply_plan``, Phase 4); clients without
     ``apply_plan`` still fail loudly (``NotImplementedError``) — no
     paper-style fills are ever produced against a live venue.
     ``EXECUTION_MODE=halted`` raises ``ExecutionHalted`` from the factory.
@@ -1037,7 +1037,7 @@ def _update_paper_ledger(
 def _execution_client_for_ledger(base_currency: str | None = None):
     """Return the execution client used for the plan-fill step.
 
-    Default (paper) returns a ``PaperExecutionClient`` bound to this module's
+    Default (paper) returns a ``PaperExecution`` bound to this module's
     ``LEDGER_PATH``/``POSITIONS_PATH`` so monkeypatching those in tests keeps
     working. A non-paper ``EXECUTION_MODE`` is routed through the abstract
     factory, which raises ``ExecutionHalted`` for the kill switch and
@@ -1045,9 +1045,9 @@ def _execution_client_for_ledger(base_currency: str | None = None):
     rather than silently falling back to paper.
     """
     if get_execution_mode() == MODE_PAPER:
-        from crypto_council_flow.tools.execution_paper import PaperExecutionClient
+        from crypto_council_flow.tools.paper_execution import PaperExecution
 
-        return PaperExecutionClient(
+        return PaperExecution(
             ledger_path=LEDGER_PATH,
             positions_path=POSITIONS_PATH,
             quote_currency=base_currency or base_currency_hint(),

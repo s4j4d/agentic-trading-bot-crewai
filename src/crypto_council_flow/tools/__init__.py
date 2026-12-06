@@ -39,7 +39,13 @@ from crypto_council_flow.tools.portfolio_tools import (
     PortfolioExposureTool,
     RebalanceAllocatorTool,
 )
-from crypto_council_flow.tools.exchange_client import get_execution_client
+from crypto_council_flow.tools.execution_abstract import (
+    MODE_HALTED,
+    MODE_LIVE,
+    MODE_PAPER,
+    get_execution_client,
+    get_execution_mode,
+)
 
 __all__ = [
     # Technical analysis
@@ -71,6 +77,10 @@ __all__ = [
     "NobitexClient",
     # Execution client factory
     "get_execution_client",
+    "get_execution_mode",
+    "MODE_PAPER",
+    "MODE_LIVE",
+    "MODE_HALTED",
     # Market scouting
     "TrendingCoinsTool",
     "MomentumScreenerTool",
