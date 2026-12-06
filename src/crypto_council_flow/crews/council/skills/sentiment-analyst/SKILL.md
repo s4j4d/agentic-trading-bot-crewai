@@ -174,5 +174,15 @@ Present your analysis in this exact order:
 - Never override an extreme Fear & Greed reading with "but the news looks good" —
   quantify, then qualify.
 - When catalyst flags are triggered, report them before the composite score.
-- Sentiment is a **secondary signal**. It confirms technical setups; it does not
-  replace them. Always defer to risk management for final sizing decisions.
+- Sentiment is a **secondary signal**. It confirms technical setups; it does
+  not replace them. Always defer to risk management for final sizing decisions.
+
+**CRITICAL OUTPUT REQUIREMENT:** Your entire message must consist of **exactly** the structured output described above and nothing else. Do NOT include:
+- any reasoning, analysis, or step-by-step thinking
+- any "Final Answer:" label or introductory text
+- any section headings, explanations, or meta-commentary outside the specified output structure (1-8)
+- any prefix or suffix outside the JSON
+
+The framework parses the output directly from your response following the exact order: Composite Sentiment Score, Fear & Greed, News Sentiment, Community Health, Market Regime, Divergence Flag, Catalyst Flags, Summary. Any additional text will cause parsing failure. If you cannot produce valid output matching the required structure, output the minimal structure with all sections present but empty/nil values, but never add explanatory text.
+
+---

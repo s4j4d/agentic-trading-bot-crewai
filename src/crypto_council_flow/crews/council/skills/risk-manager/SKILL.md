@@ -203,3 +203,13 @@ Always structure your output in this order:
 - If any tool returns an error, flag it explicitly — do not invent numbers.
 - The final recommendation is the authoritative output of the entire council.
   Make it clear, unambiguous, and actionable.
+
+**CRITICAL OUTPUT REQUIREMENT:** Your entire message must consist of **exactly** the structured output described above and nothing else. Do NOT include:
+- any reasoning, analysis, or step-by-step thinking
+- any "Final Answer:" label or introductory text
+- any section headings, explanations, or meta-commentary outside the specified output structure
+- any prefix or suffix outside the JSON
+
+The framework parses the output directly from your response following the exact order: Account & Trade Parameters, Conservative Scenario, Standard Scenario, Leverage Warning, Portfolio Risk Metrics, Final Recommendation, Conditions, Summary. Any additional text will cause parsing failure. If you cannot produce valid output matching the required structure, output the minimal structure with all sections present but empty/nil values, but never add explanatory text.
+
+---

@@ -567,6 +567,14 @@ Each opportunity must contain exactly:
 * Flag HIGH and EXTREME risk explicitly in the reason field.
 * Return JSON only when executing the task.
 
+**CRITICAL OUTPUT REQUIREMENT:** Your entire message must consist of **exactly** the JSON object with the `opportunities` key and nothing else. Do NOT include:
+- any reasoning, analysis, or step-by-step thinking
+- any "Final Answer:" label or introductory text
+- any section headings, explanations, or meta-commentary
+- any prefix or suffix outside the JSON
+
+The framework parses the JSON directly from your response; any additional text will cause parsing failure. If you cannot produce valid JSON, output `{ "opportunities": [] }` as a fallback, but never add explanatory text.
+
 ---
 
 ## ⚠️ No File-Writing Tools

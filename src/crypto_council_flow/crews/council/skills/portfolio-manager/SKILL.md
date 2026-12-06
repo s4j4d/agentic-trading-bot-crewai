@@ -99,3 +99,13 @@ Sort actions by `target` descending.
 - If any tool returns an error, flag it explicitly — do not invent numbers.
 - You have NO file-writing tools. Return the plan as JSON in your final
   answer; the framework persists it.
+
+**CRITICAL OUTPUT REQUIREMENT:** Your entire message must consist of **exactly** the JSON object matching the `expected_output` structure and nothing else. Do NOT include:
+- any reasoning, analysis, or step-by-step thinking
+- any "Final Answer:" label or introductory text
+- any section headings, explanations, or meta-commentary
+- any prefix or suffix outside the JSON
+
+The framework parses the JSON directly from your response; any additional text will cause parsing failure. If you cannot produce valid JSON matching the required structure, output `{ "actions": [], "total_target": 0.0, "total_exposure_pct": 0.0, "cash_remaining": 0.0, "rationale": "" }` as a fallback, but never add explanatory text.
+
+---
