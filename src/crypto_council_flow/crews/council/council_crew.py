@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from crewai import Agent, Crew, Memory, Process, Task
+from crewai import Agent, Crew, LLM, Memory, Process, Task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from crewai.project import CrewBase, agent, crew, task
 from crewai.skills.loader import load_skill
@@ -133,6 +133,29 @@ def _env_int(name: str, default: int) -> int:
     except (TypeError, ValueError, AttributeError):
         return default
     return value if value > 0 else default
+
+
+def _council_llm() -> LLM:
+    """Build the LLM every agent runs on, with an honest context window.
+
+    CrewAI's OpenAI provider resolves an *unknown* model name
+    (``qwen3:14b``) to ``8192 * 0.85 = 6963`` tokens.  The market-scout
+    prompt alone is ~6488 tokens (system 4363 + task 2125), so the very
+    first tool result pushed the conversation past that fake limit and
+    CrewAI ran ``summarize_messages``, which **clears every message and
+    replaces them with a single summary**.  The "Current Task" text is
+    then gone and the model reports that "the user's query is empty" while
+    staring at the tool output.
+
+    The override below is a *real* window for the model actually being
+    served.  ``COUNCIL_CONTEXT_WINDOW`` is env-tunable so the value can
+    track whatever ``num_ctx`` Ollama was started with (Ollama only
+    serves what its own window allows, regardless of what CrewAI thinks).
+    """
+    llm = LLM(model=os.getenv("MODEL", "qwen3:14b"))
+    window = _env_int("COUNCIL_CONTEXT_WINDOW", 32768)
+    llm.get_context_window_size = lambda: window  # type: ignore[method-assign]
+    return llm
 
 
 # Total wall-clock budget (seconds) for the market-scout agent. Env-tunable
@@ -325,6 +348,7 @@ class CouncilScoutCrew:
             backstory=cfg["backstory"],
             tools=_scout_tools(),
             skills=_load_agent_skill("market-scout") or None,
+            llm=_council_llm(),
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),
@@ -393,6 +417,7 @@ class CouncilAnalysisCrew:
             backstory=cfg["backstory"],
             tools=_technical_tools(),
             skills=_load_agent_skill("technical-analyst") or None,
+            llm=_council_llm(),
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),
@@ -408,6 +433,7 @@ class CouncilAnalysisCrew:
             backstory=cfg["backstory"],
             tools=_sentiment_tools(),
             skills=_load_agent_skill("sentiment-analyst") or None,
+            llm=_council_llm(),
             verbose=cfg.get("verbose", True),
             reasoning=cfg.get("reasoning", True),
             max_execution_time=SENTIMENT_ANALYST_MAX_EXECUTION_TIME,
@@ -422,6 +448,7 @@ class CouncilAnalysisCrew:
             backstory=cfg["backstory"],
             tools=_risk_tools(),
             skills=_load_agent_skill("risk-manager") or None,
+            llm=_council_llm(),
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),
@@ -600,6 +627,7 @@ class CouncilPortfolioCrew:
             backstory=cfg["backstory"],
             tools=_portfolio_tools(),
             skills=_load_agent_skill("portfolio-manager") or None,
+            llm=_council_llm(),
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),

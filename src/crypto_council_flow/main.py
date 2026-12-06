@@ -69,6 +69,7 @@ from crypto_council_flow.tools.execution_abstract import (
     get_execution_client,
     get_execution_mode,
 )
+from crypto_council_flow.output_cleanup import strip_think
 from crypto_council_flow.tools.technical_indicators import _fetch_ohlcv
 
 # ---------------------------------------------------------------------------
@@ -277,7 +278,7 @@ def _analyse_one_coin(
                 "max_hold_days": max_hold_days,
             }
         )
-        return (opportunity, result.raw, None, time.perf_counter() - coin_start)
+        return (opportunity, strip_think(result.raw), None, time.perf_counter() - coin_start)
     except Exception as exc:  # noqa: BLE001 — surfaced to the merge loop
         return (opportunity, None, exc, time.perf_counter() - coin_start)
 
@@ -926,7 +927,8 @@ class CryptoCouncilFlow(Flow[CryptoCouncilState]):
 def _extract_portfolio_plan(raw_output: str) -> dict[str, Any]:
     """Best-effort extraction of portfolio plan dict from raw text."""
     import re
-    text = raw_output.strip()
+
+    text = strip_think(raw_output).strip()
     if text.startswith("```"):
         text = "\n".join(
             line for line in text.splitlines()
@@ -1542,7 +1544,7 @@ def _extract_scout_items(raw_output: str) -> list[dict[str, Any]]:
     """
     import re
 
-    text = raw_output.strip()
+    text = strip_think(raw_output).strip()
     if text.startswith("```"):
         text = "\n".join(
             line for line in text.splitlines()
@@ -1572,7 +1574,7 @@ def _extract_verdict(raw_report: str, max_chars: int = 600) -> str:
     """
     if not raw_report:
         return ""
-    tail = raw_report.strip().splitlines()
+    tail = strip_think(raw_report).strip().splitlines()
     kept: list[str] = []
     total = 0
     for line in reversed(tail):

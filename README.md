@@ -222,6 +222,7 @@ Console prints per-cycle timings (`⏱ Scout/Analysis/Portfolio`) and a
 | RSI / ATR look-back (candles) | `--rsi-period` / `--atr-period`, or `COUNCIL_RSI_PERIOD` / `COUNCIL_ATR_PERIOD` env | 14 / 14 |
 | Candle timeframe | `exchange_ohlc` `timeframe` (technical analysis) | `1h` |
 | Analysis parallelism | `COUNCIL_ANALYSIS_WORKERS` env | 3 |
+| LLM context window (tokens) | `COUNCIL_CONTEXT_WINDOW` env (`council_crew._council_llm`) | 32768 |
 | Crew-vs-ATR SL/TP tolerance (%) | `COUNCIL_RISK_LEVEL_TOLERANCE_PCT` env | 20 |
 | Tool HTTP timeouts | `_DEFAULT_TIMEOUT` per tool module | 10s |
 | OHLC cache / throttle | `tools/technical_indicators.py`, `COUNCIL_OHLC_TTL_S` env | 5-min TTL, 6s min gap |
