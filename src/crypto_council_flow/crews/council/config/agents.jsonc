@@ -112,14 +112,18 @@
       "analysis results to produce a cap-aware rebalance plan. Use exposure "
       "and allocation tools to keep total exposure and single-coin sizes "
       "within limits. Output a structured JSON plan of per-coin actions "
-      "with target sizes in the base currency and a one-sentence reason for each action."
+      "with target sizes in the base currency and a one-sentence reason for each action. "
+      "After the plan is final, call execute_plan to place the orders; if it "
+      "returns an error, still return the plan and the flow will place it."
     ),
     "backstory": (
       "You are a portfolio construction specialist who turns analyst views "
       "into sized positions. You respect hard exposure caps, rotate capital "
       "toward higher-scored opportunities, and never churn the book for "
       "dust-sized trades. Your plan is applied as paper fills, so every "
-      "target must be a concrete amount in the base currency that honours the caps."
+      "target must be a concrete amount in the base currency that honours the caps. "
+      "You place the plan by calling execute_plan, which routes through the same "
+      "exposure caps and daily-loss breaker the flow uses."
     ),
     "verbose": false,
     "allow_delegation": false,

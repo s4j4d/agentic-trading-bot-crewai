@@ -79,7 +79,7 @@ falls back to the unfiltered ranking if the exchange list is unavailable.
 | `technical_analyst` | Chart + indicator read per coin | `RSI`, `MACD`, `BollingerBands`, `EMA-Cross`, `ATR` (exchange 1h OHLC, shared cache via `COUNCIL_OHLC_TTL_S`, 6s CoinGecko throttle) |
 | `sentiment_analyst` | Market psychology per coin | `FearGreedIndex`, `CryptoNews`, `CommunitySentiment`, `MarketDominance` |
 | `risk_manager` | Position sizing, VaR, trade plan | `PositionSizing` (Kelly + fixed-risk), `LiquidationPrice`, `PortfolioVaR`, `AssetCorrelation` |
-| `portfolio_manager` | Cap-aware rebalance plan (paper) | `PortfolioExposureTool`, `RebalanceAllocatorTool` (score-weighted pro-rata, single/total caps, $10 dust → hold, exit candidates → close), `RiskLevelsTool` (1×-ATR stop-loss + 2:1 take-profit price levels, close actions included, informational — no orders placed) |
+| `portfolio_manager` | Cap-aware rebalance plan + order placement | `PortfolioExposureTool`, `RebalanceAllocatorTool` (score-weighted pro-rata, single/total caps, $10 dust → hold, exit candidates → close), `RiskLevelsTool` (1×-ATR stop-loss + 2:1 take-profit price levels, close actions included, informational), `ExecutePlanTool` (places the finalized plan as real orders under the same exposure caps and daily-loss breaker, at most once per cycle) |
 
 Design rules: one canonical Pydantic DTO per domain with `before`-validators
 that normalise LLM field drift; deterministic math lives in tools (no network,
@@ -159,6 +159,24 @@ Safety rails that apply to `live`:
   `EXECUTION_DRY_RUN=true` bypasses the breaker for rehearsals.
 - **`EXECUTION_MIN_TRADE`** (default 10) is a dust floor — smaller deltas
   become holds rather than orders. Set it to your venue's minimum.
+
+### Account size
+
+The account size sizes every order, the exposure caps and the daily-loss
+breaker, so it is resolved once at startup — first match wins:
+
+1. `--account-size <float>` on the command line
+2. `COUNCIL_ACCOUNT_SIZE` in `.env`
+3. **live mode only:** the venue wallet — quote-currency cash plus every held
+   asset at its current ticker on the same venue
+4. `10000` (paper mode always lands here)
+
+In live mode the wallet value is used unless you override it, so the bot sizes
+to what the exchange actually holds instead of a stale hardcoded figure. An
+asset with no ticker is excluded and logged rather than valued at zero, and a
+wallet lookup that fails warns and falls back to the default instead of
+stopping the scheduler. Raise the size artificially with `--account-size` for a
+dry-run or paper rehearsal on a large real wallet.
 
 ### Nobitex credentials
 

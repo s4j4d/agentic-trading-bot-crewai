@@ -97,6 +97,9 @@ Sort actions by `target` descending.
 - Always include `close` actions with target 0 for full exits — never silently
   drop a book position from the plan.
 - If any tool returns an error, flag it explicitly — do not invent numbers.
+- Place orders by calling `execute_plan` with the finalized plan JSON (an
+  object with an "actions" array). It routes through the same exposure caps
+  and daily-loss breaker as the flow and fires at most once per cycle.
 - You have NO file-writing tools. Return the plan as JSON in your final
   answer; the framework persists it.
 

@@ -61,6 +61,11 @@ portfolio_management_task:
        ATR snapshot above (1x-ATR stop, 2:1 take-profit; close actions get
        identical informational levels). A coin with no snapshot entry keeps
        null levels — never invent volatility numbers.
+    4. Execute Plan — once the plan is final, call execute_plan with the plan
+       as JSON (an object with an "actions" array). It places the orders on
+       the venue under the same exposure caps and daily-loss breaker the flow
+       uses, at most once per cycle. If execute_plan returns an error, still
+       return the final plan as JSON — the flow will place it instead.
 
     Adopt the allocator targets as the plan unless a vetting rule above forces
     a reduction — if you deviate, state exactly why in that action's reason.

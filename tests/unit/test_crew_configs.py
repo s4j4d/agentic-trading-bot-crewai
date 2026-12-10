@@ -78,7 +78,7 @@ def test_analysis_and_portfolio_crews_have_time_budgets(monkeypatch) -> None:
         }
         (pm,) = CouncilPortfolioCrew().crew().agents
         assert getattr(pm, "max_execution_time") == 300
-        assert getattr(pm, "max_iter") == 5
+        assert getattr(pm, "max_iter") == 12
     finally:
         monkeypatch.undo()
         _reload_scout_module()

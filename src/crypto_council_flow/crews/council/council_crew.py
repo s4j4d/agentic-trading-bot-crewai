@@ -38,6 +38,8 @@ from crewai.project import CrewBase, agent, crew, task
 from crewai.skills.loader import load_skill
 from pydantic import BaseModel, Field, model_validator
 
+from crypto_council_flow.output_cleanup import strip_think
+
 from crypto_council_flow.tools.technical_indicators import (
     ATRTool,
     BollingerBandsTool,
@@ -69,6 +71,7 @@ from crypto_council_flow.tools.exchange_abstract import (
     ExchangeBatchTickerTool,
 )
 from crypto_council_flow.tools.portfolio_tools import (
+    ExecutePlanTool,
     PortfolioExposureTool,
     RebalanceAllocatorTool,
     RiskLevelsTool,
@@ -155,6 +158,26 @@ def _council_llm() -> LLM:
     llm = LLM(model=os.getenv("MODEL", "qwen3:14b"))
     window = _env_int("COUNCIL_CONTEXT_WINDOW", 32768)
     llm.get_context_window_size = lambda: window  # type: ignore[method-assign]
+
+    # Strip reasoning at the LLM boundary, not only at the consumers below:
+    # CrewAI prints the agent's final answer and stores it as ``result.raw``
+    # before any of our code runs, so a think block left in the response ends
+    # up in the console panel, in the task output and in every artifact.
+    raw_call = llm.call
+
+    def _clean_call(*args: Any, **kwargs: Any) -> Any:
+        return strip_think(raw_call(*args, **kwargs))
+
+    llm.call = _clean_call  # type: ignore[method-assign]
+
+    raw_acall = getattr(llm, "acall", None)
+    if callable(raw_acall):
+
+        async def _clean_acall(*args: Any, **kwargs: Any) -> Any:
+            return strip_think(await raw_acall(*args, **kwargs))  # pyright: ignore[reportGeneralTypeIssues]
+
+        llm.acall = _clean_acall  # type: ignore[method-assign]
+
     return llm
 
 
@@ -247,7 +270,12 @@ def _risk_tools() -> list:
 
 
 def _portfolio_tools() -> list:
-    return [PortfolioExposureTool(), RebalanceAllocatorTool(), RiskLevelsTool()]
+    return [
+        PortfolioExposureTool(),
+        RebalanceAllocatorTool(),
+        RiskLevelsTool(),
+        ExecutePlanTool(),
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -631,7 +659,7 @@ class CouncilPortfolioCrew:
             verbose=cfg.get("verbose", True),
             allow_delegation=cfg.get("allow_delegation", False),
             reasoning=cfg.get("reasoning", True),
-            max_iter=5,
+            max_iter=12,
             max_retry_limit=0,
             max_rpm=1,
             max_execution_time=300,

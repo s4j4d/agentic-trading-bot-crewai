@@ -396,3 +396,138 @@ class RiskLevelsTool(BaseTool):
             })
         except Exception as exc:
             return json.dumps({"error": str(exc)})
+
+
+# ---------------------------------------------------------------------------
+# Plan execution (order placement)
+# ---------------------------------------------------------------------------
+#
+# The portfolio_manager produces a plan; ExecutePlanTool is what lets the
+# *agent* place that plan on the venue rather than leaving every fill to the
+# flow. Execution is routed through the same guarded path the flow uses
+# (``main._update_paper_ledger`` -> ``apply_plan`` -> venue ``place_order`` with
+# the Phase 6 exposure-cap and daily-loss guards), so an order the agent places
+# is bound by exactly the same limits as one the flow places.
+#
+# Coordination: the flow stages a per-cycle execution context before the crew
+# kicks off (account size, caps, ATR snapshot, breaker ledger, max-hold clock).
+# The tool reads that context, so the agent never has to guess flow state, and
+# it executes AT MOST ONCE per cycle -- a second call returns the cached result
+# instead of double-firing real orders. With no context staged (a unit test, or
+# a standalone agent run with no flow behind it) it refuses rather than
+# inventing a venue.
+
+_EXEC_CONTEXT: dict[str, Any] | None = None
+_EXEC_RESULT: dict[str, Any] | None = None
+
+
+def stage_execution_context(**context: Any) -> None:
+    """Stage the per-cycle context used by ``ExecutePlanTool`` (flow-side)."""
+    global _EXEC_CONTEXT, _EXEC_RESULT
+    _EXEC_CONTEXT = dict(context)
+    _EXEC_RESULT = None
+
+
+def clear_execution_context() -> None:
+    """Drop any staged context and cached result (call once per cycle)."""
+    global _EXEC_CONTEXT, _EXEC_RESULT
+    _EXEC_CONTEXT = None
+    _EXEC_RESULT = None
+
+
+def take_execution_result() -> dict[str, Any] | None:
+    """Return (and clear) the result of an agent-driven execution, if any."""
+    global _EXEC_RESULT
+    result = _EXEC_RESULT
+    _EXEC_RESULT = None
+    return result
+
+
+class ExecutePlanInput(BaseModel):
+    plan_json: str = Field(
+        ...,
+        description=(
+            "The finalized rebalance plan as a JSON object string containing an "
+            "'actions' array. Pass the exact plan you want placed as orders."
+        ),
+    )
+
+
+class ExecutePlanTool(BaseTool):
+    name: str = "execute_plan"
+    description: str = (
+        "Places the finalized rebalance plan on the exchange, translating each "
+        "action's target into a real spot order. Runs the same exposure-cap and "
+        "daily-loss guards as the flow and executes at most once per cycle. Call "
+        "it only after the plan is final; it returns a JSON summary of the fills "
+        "placed plus any guard refusals."
+    )
+    args_schema: Type[BaseModel] = ExecutePlanInput
+
+    def _run(self, plan_json: str = "") -> str:
+        global _EXEC_RESULT
+        try:
+            if _EXEC_RESULT is not None:
+                return json.dumps({
+                    "status": "already_executed",
+                    "n_actions": _EXEC_RESULT.get("n_actions", 0),
+                    "note": "This cycle's plan already executed; repeat call ignored.",
+                })
+            if _EXEC_CONTEXT is None:
+                return json.dumps({
+                    "error": (
+                        "No execution context staged. execute_plan only works "
+                        "inside a managed portfolio cycle; standalone runs must "
+                        "go through the flow."
+                    )
+                })
+            if isinstance(plan_json, dict):
+                plan: Any = plan_json
+            elif isinstance(plan_json, str):
+                plan = json.loads(plan_json) if plan_json.strip() else {}
+            else:
+                plan = {}
+            if not isinstance(plan, dict) or not isinstance(plan.get("actions"), list):
+                return json.dumps({
+                    "error": "plan_json must be a JSON object with an 'actions' array."
+                })
+
+            # Reuse the flow's deterministic finalize + guarded execution so an
+            # agent-placed order follows the exact same path as a flow-placed one.
+            from crypto_council_flow import main as _main  # lazy: avoid import cycle
+
+            ctx = _EXEC_CONTEXT
+            account_size = float(ctx["account_size"])
+            risk_snapshot = ctx.get("risk_snapshot") or {}
+            plan = _main._recompute_portfolio_totals(plan, account_size)
+            plan = _main._backfill_risk_levels(plan, risk_snapshot)
+            plan = _main._apply_max_hold(
+                plan,
+                ctx.get("position_opened_utc") or {},
+                int(ctx.get("max_hold_days", 1)),
+                ctx["now"],
+            )
+            plan = _main._recompute_portfolio_totals(plan, account_size)
+            summary = _main._update_paper_ledger(
+                plan,
+                risk_snapshot,
+                account_size,
+                ctx["base_currency"],
+                ctx["now_iso"],
+                int(ctx.get("cycle", 0)),
+                max_total_pct=ctx.get("max_total_pct"),
+                max_single_pct=ctx.get("max_single_pct"),
+                breaker_ledger=ctx.get("breaker_ledger"),
+            )
+            _EXEC_RESULT = {
+                "plan": plan,
+                "summary": summary,
+                "n_actions": len(plan.get("actions", [])),
+            }
+            return json.dumps({
+                "status": "executed",
+                "n_actions": _EXEC_RESULT["n_actions"],
+                "errors": summary.get("errors", []),
+            })
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})

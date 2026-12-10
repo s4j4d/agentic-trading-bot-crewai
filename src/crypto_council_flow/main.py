@@ -70,6 +70,11 @@ from crypto_council_flow.tools.execution_abstract import (
     get_execution_mode,
 )
 from crypto_council_flow.output_cleanup import strip_think
+from crypto_council_flow.tools.portfolio_tools import (
+    clear_execution_context,
+    stage_execution_context,
+    take_execution_result,
+)
 from crypto_council_flow.tools.technical_indicators import _fetch_ohlcv
 
 # ---------------------------------------------------------------------------
@@ -113,6 +118,9 @@ DEFAULT_VS_CURRENCY: str = "usd"
 DEFAULT_BASE_CURRENCY: str = "usd"
 DEFAULT_RSI_PERIOD: int = int(os.getenv("COUNCIL_RSI_PERIOD", "14"))
 DEFAULT_ATR_PERIOD: int = int(os.getenv("COUNCIL_ATR_PERIOD", "14"))
+# Last-resort account size when neither the CLI, the env override nor the
+# venue can supply one. Paper mode always lands here.
+DEFAULT_ACCOUNT_SIZE: float = 10_000.0
 OUTPUT_DIR: Path = Path("output")
 CONSOLIDATED_RESULTS: Path = OUTPUT_DIR / "all_analysis_results.txt"
 LEDGER_PATH: Path = OUTPUT_DIR / "paper_ledger.json"
@@ -290,6 +298,200 @@ def _analysis_workers(n_coins: int) -> int:
     except ValueError:
         workers = 3
     return max(1, min(n_coins, workers))
+
+
+# ---------------------------------------------------------------------------
+# Account size resolution
+# ---------------------------------------------------------------------------
+#
+# The account size drives every position size, exposure cap and the daily-loss
+# breaker, so in live mode it must reflect what the venue actually holds — not
+# a number typed on the command line months ago. Resolution order:
+#
+#   1. explicit ``--account-size`` (operator override, wins over everything)
+#   2. ``COUNCIL_ACCOUNT_SIZE`` env (persistent override without a flag)
+#   3. live mode: the venue wallet, valued at current tickers
+#   4. ``DEFAULT_ACCOUNT_SIZE`` (paper, or a live wallet that cannot be valued)
+#
+# A venue failure never aborts the cycle: the resolver warns and falls through
+# to the default, because a scheduler that dies on a wallet hiccup stops
+# managing positions that are already open.
+
+def _env_account_size() -> float | None:
+    """Read ``COUNCIL_ACCOUNT_SIZE``; blank/invalid/non-positive means None.
+
+    ``None`` (not the default) so the resolver can tell "not configured" from
+    "configured to a value" and only then fall through to the venue.
+    """
+    raw = (os.getenv("COUNCIL_ACCOUNT_SIZE") or "").strip()
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        print(f"WARNING: COUNCIL_ACCOUNT_SIZE={raw!r} is not a number — ignoring.")
+        return None
+    if not math.isfinite(value) or value <= 0:
+        print(f"WARNING: COUNCIL_ACCOUNT_SIZE={raw!r} must be positive — ignoring.")
+        return None
+    return value
+
+
+def _account_value_from_client(
+    client: Any, quote_currency: str
+) -> float | None:
+    """Value a venue wallet in ``quote_currency``; ``None`` when unpriceable.
+
+    Sums the quote balance (cash) plus every other asset at its current ticker
+    on the same venue — the same prices the order path uses. Assets whose
+    ticker cannot be fetched are skipped and logged rather than counted at
+    zero, so a thin market understates the total instead of silently
+    deflating every subsequent position size.
+    """
+    quote = (quote_currency or "").upper()
+    try:
+        balances = client.get_balances()
+    except Exception as exc:
+        print(f"WARNING: wallet lookup failed ({exc}) — cannot size from the venue.")
+        return None
+    if not balances:
+        print("WARNING: venue wallet returned no assets — cannot size from the venue.")
+        return None
+
+    total = 0.0
+    priced = 0
+    unpriced: list[str] = []
+    for balance in balances:
+        asset = str(getattr(balance, "asset", "") or "").upper()
+        try:
+            qty = float(getattr(balance, "total", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if not asset or qty <= 0:
+            continue
+        if asset == quote:
+            total += qty  # cash, already in quote units
+            priced += 1
+            continue
+        try:
+            ticker = client.get_ticker(f"{asset}-{quote}") if quote else None
+        except Exception:
+            ticker = None
+        price = 0.0
+        if isinstance(ticker, dict):
+            try:
+                price = float(ticker.get("last") or 0.0)
+            except (TypeError, ValueError):
+                price = 0.0
+        if price <= 0:
+            unpriced.append(asset)
+            continue
+        total += qty * price
+        priced += 1
+
+    if unpriced:
+        print(
+            "WARNING: no ticker for "
+            + ", ".join(sorted(unpriced))
+            + f" against {quote} — excluded from the account size."
+        )
+    if priced == 0 or total <= 0:
+        print("WARNING: venue wallet could not be valued — cannot size from the venue.")
+        return None
+    return total
+
+
+def _resolve_account_size(cli_value: float | None) -> float:
+    """Resolve the account size for this run (see the block comment above).
+
+    ``cli_value`` is the explicit ``--account-size`` (``None`` when absent).
+    Only live mode consults the venue: in paper there is no wallet to read,
+    and a network round-trip before the first cycle would be pure latency.
+    """
+    if cli_value is not None:
+        return cli_value
+
+    env_value = _env_account_size()
+    if env_value is not None:
+        return env_value
+
+    if get_execution_mode() != MODE_PAPER:
+        client = None
+        quote = os.getenv("EXCHANGE_QUOTE") or ""
+        value: float | None = None
+        try:
+            client = get_execution_client()
+            quote = (
+                quote
+                or getattr(client, "quote_currency", "")
+                or DEFAULT_BASE_CURRENCY
+            )
+            value = _account_value_from_client(client, str(quote))
+        except ExecutionHalted:
+            value = None  # kill switch: no client, nothing to size from
+        except Exception as exc:
+            print(f"WARNING: account-size lookup failed ({exc}) — using default.")
+            value = None
+        finally:
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+        if value is not None and value > 0:
+            print(f"[Live] account size from venue wallet: {value:,.2f} {str(quote).upper()}")
+            return value
+        print(
+            f"WARNING: falling back to the default account size "
+            f"({DEFAULT_ACCOUNT_SIZE:,.0f}). Set --account-size or "
+            f"COUNCIL_ACCOUNT_SIZE to override."
+        )
+    return DEFAULT_ACCOUNT_SIZE
+
+
+def _ollama_context_warning(
+    running_models: list[dict[str, Any]], need: int
+) -> str | None:
+    """Warn when the local Ollama serves a smaller window than we plan for.
+
+    CrewAI plans against ``COUNCIL_CONTEXT_WINDOW``; if the server was started
+    with a smaller ``num_ctx`` it truncates the request silently, which drops
+    the system prompt and the tool schemas. The model then answers in prose
+    instead of calling tools, so every agent looks "confused".
+    """
+    for model in running_models:
+        served = int(model.get("context_length") or 0)
+        if served and served < need:
+            name = model.get("name") or model.get("model") or "the model"
+            return (
+                f"WARNING: Ollama serves {name} with a {served}-token context "
+                f"but the flow plans for {need}. The server truncates prompts "
+                "silently, dropping the tool schemas — agents then answer in "
+                f"prose instead of calling tools. Restart Ollama with "
+                f"OLLAMA_CONTEXT_LENGTH={need} (or add 'PARAMETER num_ctx "
+                f"{need}' to a Modelfile and create the model from it)."
+            )
+    return None
+
+
+def _warn_if_llm_context_truncated() -> None:
+    """Print a warning when a local Ollama serves less context than we plan for."""
+    import urllib.request
+
+    base = (os.getenv("OPENAI_BASE_URL") or "").rstrip("/")
+    if "11434" not in base and "ollama" not in base.lower():
+        return  # not a local Ollama endpoint: nothing we can inspect
+    root = base.split("/v1")[0].rstrip("/") or "http://localhost:11434"
+    try:
+        with urllib.request.urlopen(f"{root}/api/ps", timeout=3) as response:
+            models = json.load(response).get("models", [])
+    except Exception:
+        return  # server unreachable — the LLM call itself will report it
+    warning = _ollama_context_warning(
+        models, _env_int("COUNCIL_CONTEXT_WINDOW", 32768)
+    )
+    if warning:
+        print(warning)
 
 
 def _fmt_dur(seconds: float) -> str:
@@ -640,6 +842,23 @@ class CryptoCouncilFlow(Flow[CryptoCouncilState]):
                     risk_snapshot[coin] = {"current_price": price, "atr_pct": atr}
         self.state.last_risk_levels = risk_snapshot
 
+        # Stage the per-cycle execution context so the portfolio_manager's
+        # execute_plan tool can place orders at the same guarded boundary the
+        # flow uses (same caps, breaker, ATR snapshot, max-hold clock).
+        stage_execution_context(
+            account_size=self.state.account_size,
+            base_currency=self.state.base_currency,
+            now=now_utc,
+            now_iso=now_utc.isoformat(),
+            cycle=self.state.portfolio_cycle,
+            risk_snapshot=risk_snapshot,
+            position_opened_utc=dict(self.state.position_opened_utc),
+            max_hold_days=self.state.max_hold_days,
+            max_total_pct=self.state.max_total_exposure_pct / 100.0,
+            max_single_pct=self.state.max_single_position_pct / 100.0,
+            breaker_ledger=_live_breaker_ledger(),
+        )
+
         try:
             result = CouncilPortfolioCrew().crew().kickoff(
                 inputs={
@@ -656,6 +875,12 @@ class CryptoCouncilFlow(Flow[CryptoCouncilState]):
                     "risk_levels_json": json.dumps(risk_snapshot),
                 }
             )
+
+            # The portfolio_manager may have placed the plan itself via the
+            # execute_plan tool. Adopt that (at most one execution per cycle)
+            # and skip the flow's own fill below so orders never fire twice.
+            agent_execution = take_execution_result()
+            clear_execution_context()
 
             plan = result.pydantic
             if plan is not None:
@@ -689,17 +914,23 @@ class CryptoCouncilFlow(Flow[CryptoCouncilState]):
             self.state.last_portfolio_duration_s = time.perf_counter() - portfolio_start
 
             # Paper-trade the plan at current prices so P&L is trackable.
-            pnl_summary = _update_paper_ledger(
-                self.state.portfolio_plan,
-                risk_snapshot,
-                self.state.account_size,
-                self.state.base_currency,
-                self.state.last_portfolio_utc,
-                self.state.portfolio_cycle,
-                max_total_pct=self.state.max_total_exposure_pct / 100.0,
-                max_single_pct=self.state.max_single_position_pct / 100.0,
-                breaker_ledger=_live_breaker_ledger(),
-            )
+            if agent_execution is not None:
+                # The agent already placed this plan via execute_plan: adopt its
+                # finalized plan and guarded summary instead of re-firing.
+                self.state.portfolio_plan = agent_execution["plan"]
+                pnl_summary = agent_execution["summary"]
+            else:
+                pnl_summary = _update_paper_ledger(
+                    self.state.portfolio_plan,
+                    risk_snapshot,
+                    self.state.account_size,
+                    self.state.base_currency,
+                    self.state.last_portfolio_utc,
+                    self.state.portfolio_cycle,
+                    max_total_pct=self.state.max_total_exposure_pct / 100.0,
+                    max_single_pct=self.state.max_single_position_pct / 100.0,
+                    breaker_ledger=_live_breaker_ledger(),
+                )
 
             # Phase 5: in live mode the venue — not us — authors the fills,
             # so pull them back and reconcile the local ledger against the
@@ -836,6 +1067,7 @@ class CryptoCouncilFlow(Flow[CryptoCouncilState]):
             print(f"⏱ Portfolio took {_fmt_dur(self.state.last_portfolio_duration_s)}")
 
         except Exception as exc:
+            clear_execution_context()
             self.state.last_portfolio_duration_s = time.perf_counter() - portfolio_start
             print(f"ERROR: Portfolio crew failed: {exc}. Keeping previous plan.")
             print(f"⏱ Portfolio took {_fmt_dur(self.state.last_portfolio_duration_s)} (failed)")
@@ -1632,7 +1864,7 @@ def _parse_inputs(argv: list[str]) -> dict[str, Any]:
     """Parse CLI arguments into Flow inputs.
 
     Accepted flags:
-      --account-size <float>   account size (default: 10000)
+      --account-size <float>   account size (default: resolved below)
       --base-currency <str>    currency label (default: usd, e.g. toman, eur)
       --rsi-period <int>       RSI look-back in candles (default: 14)
       --atr-period <int>       ATR look-back in candles (default: 14)
@@ -1843,11 +2075,16 @@ async def _run_async(
 
 def kickoff() -> None:
     """Primary entry point — starts the continuous Flow scheduler."""
+    _warn_if_llm_context_truncated()
     inputs = _parse_inputs(sys.argv)
     run_once = inputs.pop("_once", False)
+    # Account size: explicit flag > COUNCIL_ACCOUNT_SIZE env > live venue wallet
+    # > default. Resolved once here so every cycle in the run sees the same
+    # number (a mid-run wallet change is a rebalance, not a resize).
+    account_size = _resolve_account_size(inputs.get("account_size"))
     asyncio.run(
         _run_async(
-            account_size=inputs.get("account_size", 10_000.0),
+            account_size=account_size,
             base_currency=inputs.get("base_currency", "usd"),
             period=inputs.get("period", DEFAULT_RSI_PERIOD),
             atr_period=inputs.get("atr_period", DEFAULT_ATR_PERIOD),

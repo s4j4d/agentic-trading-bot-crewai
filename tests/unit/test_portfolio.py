@@ -345,7 +345,12 @@ class TestCouncilPortfolioCrew:
         crew = CouncilPortfolioCrew().crew()
         (agent,) = crew.agents
         tool_names = sorted(t.name for t in (agent.tools or []))
-        assert tool_names == ["portfolio_exposure", "rebalance_allocator", "risk_levels"]
+        assert tool_names == [
+            "execute_plan",
+            "portfolio_exposure",
+            "rebalance_allocator",
+            "risk_levels",
+        ]
 
     def test_portfolio_task_config_renders(self):
         from crypto_council_flow.crews.council.council_crew import CouncilPortfolioCrew
